@@ -39,7 +39,7 @@ All from the repo root unless noted.
 | `npm run check` | lint, typecheck, test. **Must pass before a task is called done** | DynamoDB Local |
 | `npm run build --prefix frontend` | Production build into `frontend/dist` (what Amplify runs) | |
 | `sam validate --lint` | Check `template.yaml` (local only) | SAM CLI |
-| `sam build` | Bundle the Lambda into `.aws-sam/` (local only, no AWS calls) | SAM CLI |
+| `sam build` | Bundle the Lambda into `.aws-sam/` (local only, no AWS calls). **Windows:** SAM can't find esbuild by itself ("Cannot find esbuild"), so first put it on the PATH for that terminal: PowerShell `$env:Path = "$PWD\backend\node_modules\.bin;$env:Path"` | SAM CLI |
 | `sam deploy --guided` / `sam deploy` | **Humans only.** Creates real AWS resources | AWS account |
 | `sam delete --stack-name potluck-pledge` | **Humans only.** Tears the stack down after judging | AWS account |
 
