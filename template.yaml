@@ -1,0 +1,155 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Potluck Pledge API. Lambda, HTTP API, and on-demand DynamoDB. No NAT, no VPC, no always-on servers.
+
+# Free-tier notes for the team:
+# - DynamoDB is PAY_PER_REQUEST (on-demand). Do not switch it to provisioned.
+# - This function is not in a VPC. A VPC Lambda needs a NAT Gateway or a
+#   DynamoDB VPC endpoint, and a NAT Gateway is not free. Leave it out.
+# - Do not add Provisioned Concurrency. That is an always-on charge.
+# - Deploy only in ap-south-1 (Mumbai).
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Architectures:
+      - x86_64
+    Timeout: 10
+    MemorySize: 256
+    Tracing: PassThrough
+
+Resources:
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: $default
+      CorsConfiguration:
+        AllowOrigins:
+          - "*"
+        AllowMethods:
+          - GET
+          - POST
+          - DELETE
+          - OPTIONS
+        AllowHeaders:
+          - content-type
+          - x-admin-token
+        MaxAge: 600
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Handler: src/handler.handler
+      Description: Creates potlucks and refuses a claim when an item is already full.
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref EventsTable
+      Policies:
+        # Get, Put, Update, Delete, Query. TransactWriteItems is not in that
+        # template, and claims need it, so it is added on the next statement.
+        - DynamoDBCrudPolicy:
+            TableName: !Ref EventsTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:TransactWriteItems
+              Resource: !GetAtt EventsTable.Arn
+      Events:
+        Health:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Method: GET
+            Path: /health
+        CreateEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Method: POST
+            Path: /events
+        GetEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Method: GET
+            Path: /events/{eventId}
+        AddItem:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Method: POST
+            Path: /events/{eventId}/items
+        DeleteItem:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Method: DELETE
+            Path: /events/{eventId}/items/{itemId}
+        Claim:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Method: POST
+            Path: /events/{eventId}/items/{itemId}/claims
+        Release:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Method: DELETE
+            Path: /events/{eventId}/items/{itemId}/claims/{claimId}
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        # handler.js is loaded as CommonJS on Lambda. ESM would need a
+        # package.json with "type": "module", which this build does not emit.
+        Format: cjs
+        Target: es2022
+        Minify: false
+        Sourcemap: false
+        EntryPoints:
+          - src/handler.ts
+        # The Node.js 22 Lambda runtime already includes AWS SDK v3.
+        External:
+          - "@aws-sdk/*"
+
+  EventsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: potluck-pledge
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+        - AttributeName: sk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+        - AttributeName: sk
+          KeyType: RANGE
+      DeletionProtectionEnabled: false
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+
+  # Stretch, leave commented until the MVP works end to end.
+  # Cognito user pool: replace the x-admin-token check in backend/src/handler.ts
+  # so only the signed-in host can edit the list.
+  # EventBridge Scheduler + SNS: the day before the event, email the host
+  # about items that are still short. A schedule and a topic are extra
+  # resources. Add them only after claim, release, and the host board work.
+  # Docs:
+  #   https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-identity-pools.html
+  #   https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html
+  #   https://docs.aws.amazon.com/sns/latest/dg/sns-email-notifications.html
+
+Outputs:
+  ApiUrl:
+    Description: Base URL for VITE_API_URL. No trailing slash.
+    Value: !GetAtt HttpApi.ApiEndpoint
+  TableName:
+    Description: Open this table in the DynamoDB console during the demo video.
+    Value: !Ref EventsTable
+  Region:
+    Description: Keep Amplify, this stack, and the budget review in this region.
+    Value: !Ref AWS::Region

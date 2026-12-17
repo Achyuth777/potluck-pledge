@@ -1,0 +1,15 @@
+# DynamoDB Local so the API can run with no AWS account.
+# Data is in memory and disappears when the container stops.
+#
+# LocalStack works too. Skip this file and run:
+#   DYNAMODB_ENDPOINT=http://127.0.0.1:4566 npm run dev:api
+# LocalStack's DynamoDB listens on port 4566.
+
+services:
+  dynamodb-local:
+    image: public.ecr.aws/aws-dynamodb-local/aws-dynamodb-local:3.3.2
+    container_name: potluck-dynamodb
+    ports:
+      - "8000:8000"
+    working_dir: /home/dynamodblocal
+    command: "-jar DynamoDBLocal.jar -sharedDb -inMemory"

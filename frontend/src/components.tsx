@@ -1,0 +1,115 @@
+import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { apiModeLabel } from "./api";
+import { categoryLabel } from "./format";
+import type { Item } from "./types";
+
+export function Shell({ children }: { children: ReactNode }) {
+  return (
+    <div className="page">
+      <a className="skip" href="#content">
+        Skip to content
+      </a>
+      <header className="topbar">
+        <Link to="/" className="brand">
+          <PotIcon />
+          <span>Potluck Pledge</span>
+        </Link>
+      </header>
+      <main id="content">{children}</main>
+      <footer className="foot">{apiModeLabel()}</footer>
+    </div>
+  );
+}
+
+export function ItemSections({
+  items,
+  renderAction,
+}: {
+  items: Item[];
+  renderAction: (item: Item) => ReactNode;
+}) {
+  const open = items.filter((item) => item.claimedCount < item.quantity);
+  const full = items.filter((item) => item.claimedCount >= item.quantity);
+  return (
+    <div className="sections">
+      <section className="section" aria-labelledby="needed-heading">
+        <h2 id="needed-heading">
+          Still needed <span className="count-pill">{open.length}</span>
+        </h2>
+        {open.length === 0 ? (
+          <p className="empty">Everything on the list is covered.</p>
+        ) : (
+          <div className="cards">
+            {open.map((item) => (
+              <ItemCard key={item.id} item={item}>
+                {renderAction(item)}
+              </ItemCard>
+            ))}
+          </div>
+        )}
+      </section>
+      <section className="section" aria-labelledby="covered-heading">
+        <h2 id="covered-heading">
+          Covered <span className="count-pill">{full.length}</span>
+        </h2>
+        {full.length === 0 ? (
+          <p className="empty">Nothing is fully covered yet.</p>
+        ) : (
+          <div className="cards">
+            {full.map((item) => (
+              <ItemCard key={item.id} item={item}>
+                {renderAction(item)}
+              </ItemCard>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+export function ItemCard({ item, children }: { item: Item; children?: ReactNode }) {
+  const full = item.claimedCount >= item.quantity;
+  const width = item.quantity === 0 ? 0 : Math.min(100, Math.round((item.claimedCount / item.quantity) * 100));
+  return (
+    <article className={full ? "card full" : "card open"}>
+      <div className="card-head">
+        <h3>{item.name}</h3>
+        <span className="tag">{categoryLabel(item.category)}</span>
+      </div>
+      <p className="count">
+        {item.claimedCount} of {item.quantity} claimed
+        {full ? <span className="badge">Full</span> : null}
+      </p>
+      <div className="bar" aria-hidden="true">
+        <span style={{ width: `${width}%` }} />
+      </div>
+      {item.claims.length > 0 ? (
+        <ul className="names">
+          {item.claims.map((claim) => (
+            <li key={claim.id}>{claim.guestName}</li>
+          ))}
+        </ul>
+      ) : (
+        <p className="nobody">Nobody yet</p>
+      )}
+      {children}
+    </article>
+  );
+}
+
+function PotIcon() {
+  return (
+    <svg className="pot" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M8 14h16c0 6.2-3.4 10-8 10s-8-3.8-8-10z" fill="currentColor" />
+      <path d="M6.5 13h19v2.2h-19z" fill="#e6b15a" />
+      <path
+        d="M12 13c.4-3 2-5 4-5s3.6 2 4 5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+      />
+    </svg>
+  );
+}
