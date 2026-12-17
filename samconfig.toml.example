@@ -1,0 +1,20 @@
+version = 0.1
+
+# Copy to samconfig.toml by answering Y when `sam deploy --guided` asks to save
+# its answers. samconfig.toml is gitignored because it can pick up an account id.
+# Region is Mumbai for the whole hackathon project.
+
+[default.global.parameters]
+region = "ap-south-1"
+
+[default.build.parameters]
+cached = true
+parallel = true
+
+[default.deploy.parameters]
+stack_name = "potluck-pledge"
+region = "ap-south-1"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+resolve_s3 = true
+fail_on_empty_changeset = false

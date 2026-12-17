@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+.aws-sam/
+.vite/
+*.log
+.DS_Store
+
+# Local secrets and SAM's saved account answers. Commit the example file only.
+.env
+.env.*
+!.env.example
+samconfig.toml
+docker/dynamodb/
