@@ -93,7 +93,7 @@ API routes (all in `handler.ts`, all declared in `template.yaml`; add a route in
 3. **List every AI tool** used in `docs/WRITEUP.md` under "AI tools used". If you are an agent, make sure your tool is on that list.
 4. **One feature that runs beats five that almost do.** Finish and deploy Must ship before anything else.
 5. **Never read, print or commit** `.env*` files, AWS keys, `samconfig.toml`, or anything from `~/.aws`. `.env*` is gitignored; keep it that way.
-6. **Never run `sam deploy`, `sam delete`, or any `aws` command that creates, changes or deletes resources.** Never spend money. A human deploys.
+6. **Never run `sam deploy`, `sam delete`, or any `aws` command that creates, changes or deletes resources.** Never spend money. A human deploys. Claude Code enforces this in `.claude/settings.json` (it denies `sam deploy`, `sam delete`, every `aws` command, pushes to `main`, and reads of `.env`, `samconfig.toml` and `~/.aws`). Cursor and other agents do not read that file, so the rule still applies to them by instruction.
 7. **Never push to `main`.** One branch per task: `feat/<id>-<slug>` (for example `feat/m3-amplify-rewrite`). Small commits. Open a PR; CI must be green.
 8. `npm run check` must pass (with DynamoDB Local running) before a task is marked done in `TASKS.md`.
 9. **No stretch work** (Cognito, reminders, EventBridge, SNS, dietary tags, i18n) until every Must ship task is done **and deployed**.
