@@ -70,7 +70,7 @@ Kept current through 18 Dec 2026. Teammates add a row if they use another tool b
 | Tool | Who | What it did |
 | --- | --- | --- |
 | Grok Build | Achyuth | Drafted the starter: SAM template, Lambda and DynamoDB claim logic, React screens, tests, CI, and the README |
-| Claude Code (Claude Opus 5.5) | Achyuth | Read the repo and wrote the team plan: `AGENTS.md`, `TASKS.md`, `docs/DEMO.md`, and the first writeup skeleton |
+| Claude Code (Claude Opus 5.5, then Sonnet 5.5) | Achyuth | Read the repo and wrote the team plan: `AGENTS.md`, `TASKS.md`, `docs/DEMO.md`, and the first writeup skeleton. Later checked the local setup and `sam build`, reviewed PR #4 (no changes needed), added the agent deny rules in `.claude/settings.json`, and rewrote the README top |
 | Cursor Bugbot | Achyuth | Reviewed the starter pull request and flagged claim/release conflicts, stale reads, item-delete races, guest pending state, and local `.env` loading |
 | Grok Build (Cursor cloud agent, Grok 4.7) | Achyuth | Fixed those review findings, pinned the Amplify build to Node 22, and added auto-refresh, WhatsApp share, the coverage bar, claim log lines, handler tests, and the phone and accessibility pass |
 

@@ -32,7 +32,7 @@ Rules that gate this board (full list in `AGENTS.md`):
 | ID | Goal | Owner | Branch | Size | Acceptance criteria | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | M4 | API live on AWS (human deploys) | INF | `feat/m4-api-deploy` | M | `sam deploy --guided` in `ap-south-1`, stack `potluck-pledge`. `curl <ApiUrl>/health` → `{"ok":true}`. Against the real API, by curl: create an event, add an item with quantity 1, claim it (201), claim again (409 `ITEM_FULL`). The rows show in the DynamoDB console. `ApiUrl` kept in the team chat (not secret, but not committed). `samconfig.toml` not committed. | todo |
-| M5 | Amplify build pins Node 22 | INF | `cursor/potluck-repo-tasks-7dda` | S | `amplify.yml` preBuild runs `nvm install 22 && nvm use 22` (or the Amplify image setting) before `npm ci`. `npm run build --prefix frontend` still passes in CI. | review |
+| M5 | Amplify build pins Node 22 | INF | `cursor/potluck-repo-tasks-7dda` | S | `amplify.yml` preBuild runs `nvm install 22 && nvm use 22` (or the Amplify image setting) before `npm ci`. `npm run build --prefix frontend` still passes in CI. | done in code (PR #4). Confirm on the first Amplify build (M6) |
 | M6 | Site live on Amplify, links survive refresh | INF + FE | `feat/m6-amplify-hosting` | M | Amplify app in `ap-south-1` connected to the GitHub repo, `main` branch. Env vars `VITE_API_MODE=http` and `VITE_API_URL=<ApiUrl>` (no trailing slash). SPA rewrite from the README added. On the Amplify URL the footer shows the AWS API URL, not "mock". Refreshing `/e/<id>` and `/host/<id>/<token>` loads the page, not a 404. No CORS errors in the console. | todo |
 | M7 | End-to-end on real phones | ALL | `feat/m7-e2e-phones` | S | On the Amplify URL, from 2 phones on mobile data: the host creates an event with 3 items, the guest link is shared, phone A claims, phone B is refused on a full item, a release frees the spot, and the host board shows Covered and Still needed correctly. Two people tap the last slot together: one 201, one "already fully claimed". Bugs filed as `B#` rows below. | todo |
 
@@ -44,12 +44,12 @@ Rules that gate this board (full list in `AGENTS.md`):
 
 | ID | Goal | Owner | Branch | Size | Acceptance criteria | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| S1 | Host board and guest page update on their own | FE | `cursor/potluck-repo-tasks-7dda` | S | Both pages refetch the event every 5 s while the tab is visible (pause on `visibilitychange`) and on focus. No flicker or lost form input. In the demo, a claim on phone B shows up on the host board without a manual refresh. Smoke test still green. | review |
-| S2 | One-tap share to WhatsApp | FE | `cursor/potluck-repo-tasks-7dda` | S | The host board has a "Share on WhatsApp" button (`https://wa.me/?text=` + the event name + the guest link, URL-encoded), plus `navigator.share` where the browser supports it. Copy still works. Tested on Android Chrome. | review |
-| S3 | Progress at a glance | FE | `cursor/potluck-repo-tasks-7dda` | S | The top of the host board reads "5 of 8 spots covered" with a progress bar. Updates after add, remove and claim. Readable at 375 px. Covered by an assertion in the smoke test. | review |
-| S4 | Claim log lines for the demo | BE | `cursor/potluck-repo-tasks-7dda` | S | The Lambda logs one JSON line per claim result: `{"evt":"claim","result":"accepted"|"refused","eventId","itemId"}`. No guest names and no tokens in the logs. Visible in CloudWatch Logs after a deploy. | review |
-| S5 | Handler edge-case tests | BE | `cursor/potluck-repo-tasks-7dda` | S | Backend tests for: bad JSON → 400, quantity 0 or 51 → 400, unknown route → 404, deleting an item removes its claims, releasing twice → 404. `npm run check` green. | review |
-| S6 | Phone and accessibility pass | FE | `cursor/potluck-repo-tasks-7dda` | S | Every page checked at 375 px with no horizontal scroll. Buttons ≥ 44 px tall. Lighthouse accessibility ≥ 90 on the home, host and guest pages (Amplify URL). Error banners read out (`role="alert"` already in place; check focus). | review |
+| S1 | Host board and guest page update on their own | FE | `cursor/potluck-repo-tasks-7dda` | S | Both pages refetch the event every 5 s while the tab is visible (pause on `visibilitychange`) and on focus. No flicker or lost form input. In the demo, a claim on phone B shows up on the host board without a manual refresh. Smoke test still green. | done (PR #4, tested) |
+| S2 | One-tap share to WhatsApp | FE | `cursor/potluck-repo-tasks-7dda` | S | The host board has a "Share on WhatsApp" button (`https://wa.me/?text=` + the event name + the guest link, URL-encoded), plus `navigator.share` where the browser supports it. Copy still works. Tested on Android Chrome. | done in code (PR #4). Android Chrome test still to do (M7) |
+| S3 | Progress at a glance | FE | `cursor/potluck-repo-tasks-7dda` | S | The top of the host board reads "5 of 8 spots covered" with a progress bar. Updates after add, remove and claim. Readable at 375 px. Covered by an assertion in the smoke test. | done (PR #4, tested) |
+| S4 | Claim log lines for the demo | BE | `cursor/potluck-repo-tasks-7dda` | S | The Lambda logs one JSON line per claim result: `{"evt":"claim","result":"accepted"|"refused","eventId","itemId"}`. No guest names and no tokens in the logs. Visible in CloudWatch Logs after a deploy. | done (PR #4). CloudWatch lines to confirm after deploy (M4) |
+| S5 | Handler edge-case tests | BE | `cursor/potluck-repo-tasks-7dda` | S | Backend tests for: bad JSON → 400, quantity 0 or 51 → 400, unknown route → 404, deleting an item removes its claims, releasing twice → 404. `npm run check` green. | done (PR #4, tested) |
+| S6 | Phone and accessibility pass | FE | `cursor/potluck-repo-tasks-7dda` | S | Every page checked at 375 px with no horizontal scroll. Buttons ≥ 44 px tall. Lighthouse accessibility ≥ 90 on the home, host and guest pages (Amplify URL). Error banners read out (`role="alert"` already in place; check focus). | done in code (PR #4). Lighthouse on the Amplify URL still to do (M6) |
 
 ---
 
@@ -74,10 +74,10 @@ Pick one at most. Each must end deployed and in the video, or not be started.
 
 | ID | Goal | Owner | Branch | Size | Acceptance criteria | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| D1 | Running AI-tools list | DW | `cursor/potluck-repo-tasks-7dda` | S | `docs/WRITEUP.md` "AI tools used" lists every tool anyone used (Grok Build for the starter, Claude Code, Cursor, …) with what it did. Everyone confirms on Sat evening. Kept current until submission. | review |
+| D1 | Running AI-tools list | DW | `cursor/potluck-repo-tasks-7dda` | S | `docs/WRITEUP.md` "AI tools used" lists every tool anyone used (Grok Build for the starter, Claude Code, Cursor, …) with what it did. Everyone confirms on Sat evening. Kept current until submission. | doing. List is in the writeup; everyone confirms Sat evening |
 | D2 | Demo rehearsal + take 1 | DW | `feat/d2-demo-take1` | M | Follow `docs/DEMO.md` against the live Amplify URL with seeded data. Take 1 recorded by Sat 9 PM IST. Timed ≤ 2:50. Amplify, API Gateway/Lambda and the DynamoDB table each on screen ≥ 5 s. | todo |
-| D3 | Writeup draft | DW | `cursor/potluck-repo-tasks-7dda` | S | Every section of `docs/WRITEUP.md` filled, with no placeholders except the links. | review |
-| D4 | README updated for judges | DW + INF | `feat/d4-readme-live` | S | Top of the README: live Amplify link, a 1-line pitch, 2 phone screenshots, "How a claim stays single". Stale "starter" wording removed. | todo |
+| D3 | Writeup draft | DW | `cursor/potluck-repo-tasks-7dda` | S | Every section of `docs/WRITEUP.md` filled, with no placeholders except the links. | doing. Draft merged (PR #4); links and team names still TODO |
+| D4 | README updated for judges | DW + INF | `feat/d4-readme-live` | S | Top of the README: live Amplify link, a 1-line pitch, 2 phone screenshots, "How a claim stays single". Stale "starter" wording removed. | doing. Text in review; live link and screenshots wait for M6 |
 
 ### Sun Dec 20 (submit by 6 PM IST)
 
