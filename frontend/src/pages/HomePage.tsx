@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { errorMessage, getApi } from "../api";
-import { Shell } from "../components";
+import { ErrorBanner, Shell } from "../components";
 
 export function HomePage() {
   const navigate = useNavigate();
@@ -42,11 +42,7 @@ export function HomePage() {
       </ol>
       <form className="panel" onSubmit={onSubmit}>
         <h2>Create a potluck</h2>
-        {error ? (
-          <p className="banner" role="alert">
-            {error}
-          </p>
-        ) : null}
+        {error ? <ErrorBanner message={error} /> : null}
         <label>
           Event name
           <input

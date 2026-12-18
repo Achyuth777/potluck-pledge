@@ -139,10 +139,24 @@ async function removeItem(eventId: string, itemId: string, event: ApiEvent): Pro
   return { statusCode: 204 };
 }
 
+function logClaim(eventId: string, itemId: string, result: "accepted" | "refused"): void {
+  // Names and release tokens stay out of CloudWatch. The line is the result only.
+  console.log(JSON.stringify({ evt: "claim", result, eventId, itemId }));
+}
+
 async function postClaim(eventId: string, itemId: string, event: ApiEvent): Promise<HttpResult> {
   const body = asRecord(parseBody(event));
-  const claim = await claimItem(eventId, itemId, requiredText(body.guestName, "Your name", 40));
-  return json(201, { claim });
+  const guestName = requiredText(body.guestName, "Your name", 40);
+  try {
+    const claim = await claimItem(eventId, itemId, guestName);
+    logClaim(eventId, itemId, "accepted");
+    return json(201, { claim });
+  } catch (err) {
+    if (err instanceof ApiError && (err.statusCode === 409 || err.statusCode === 404)) {
+      logClaim(eventId, itemId, "refused");
+    }
+    throw err;
+  }
 }
 
 async function removeClaim(

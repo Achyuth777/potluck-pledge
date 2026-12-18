@@ -11,7 +11,7 @@ import {
   QueryCommand,
   TransactWriteCommand,
 } from "@aws-sdk/lib-dynamodb";
-import { ApiError, errorName, isConditionalFailure } from "./errors.js";
+import { ApiError, errorName, transactionFailure } from "./errors.js";
 import type { Category, PublicEvent, PublicItem } from "./types.js";
 
 type EventRow = {
@@ -151,6 +151,7 @@ async function queryEventRows(eventId: string): Promise<Record<string, unknown>[
         KeyConditionExpression: "pk = :pk",
         ExpressionAttributeValues: { ":pk": eventPk(eventId) },
         ExclusiveStartKey: startKey,
+        ConsistentRead: true,
       }),
     );
     rows.push(...((page.Items ?? []) as Record<string, unknown>[]));
@@ -288,6 +289,7 @@ async function getItem(eventId: string, itemId: string): Promise<ItemRow | undef
     new GetCommand({
       TableName: tableName(),
       Key: { pk: eventPk(eventId), sk: itemSk(itemId) },
+      ConsistentRead: true,
     }),
   );
   return result.Item ? asItem(result.Item as Record<string, unknown>) : undefined;
@@ -302,6 +304,7 @@ async function getClaim(
     new GetCommand({
       TableName: tableName(),
       Key: { pk: eventPk(eventId), sk: claimSk(itemId, claimId) },
+      ConsistentRead: true,
     }),
   );
   return result.Item ? asClaim(result.Item as Record<string, unknown>) : undefined;
@@ -352,7 +355,8 @@ export async function claimItem(
       }),
     );
   } catch (err) {
-    if (!isConditionalFailure(err)) throw err;
+    const failure = transactionFailure(err);
+    if (failure === "none") throw err;
     const item = await getItem(eventId, itemId);
     if (!item) throw new ApiError(404, "NOT_FOUND", "That item is not on this potluck.");
     if (item.claimedCount < item.quantity) {
@@ -394,35 +398,55 @@ export async function releaseClaim(
       }),
     );
   } catch (err) {
-    if (!isConditionalFailure(err)) throw err;
+    const failure = transactionFailure(err);
+    if (failure === "none") throw err;
+    if (failure === "conflict") {
+      throw new ApiError(409, "CONFLICT", "Someone else updated this item. Try again.");
+    }
     const claim = await getClaim(eventId, itemId, claimId);
     if (!claim) throw new ApiError(404, "NOT_FOUND", "That claim was already released.");
     throw new ApiError(403, "FORBIDDEN", "That release link does not match this claim.");
   }
 }
 
+// Delete the item only while claimedCount is still the value we just read.
+// A claim that lands in between changes that count, the transaction cancels,
+// and we try again with the new claim included. Otherwise the item row can
+// disappear and leave the new claim behind.
 export async function deleteItem(eventId: string, itemId: string): Promise<void> {
-  const loaded = await loadEvent(eventId);
-  if (!loaded) throw new ApiError(404, "NOT_FOUND", "No potluck with that link.");
-  const item = loaded.event.items.find((candidate) => candidate.id === itemId);
-  if (!item) throw new ApiError(404, "NOT_FOUND", "That item is not on this potluck.");
-  await client().send(
-    new TransactWriteCommand({
-      TransactItems: [
-        {
-          Delete: {
-            TableName: tableName(),
-            Key: { pk: eventPk(eventId), sk: itemSk(itemId) },
-            ConditionExpression: "attribute_exists(pk)",
-          },
-        },
-        ...item.claims.map((claim) => ({
-          Delete: {
-            TableName: tableName(),
-            Key: { pk: eventPk(eventId), sk: claimSk(itemId, claim.id) },
-          },
-        })),
-      ],
-    }),
-  );
+  const attempts = 4;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    const loaded = await loadEvent(eventId);
+    if (!loaded) throw new ApiError(404, "NOT_FOUND", "No potluck with that link.");
+    const item = loaded.event.items.find((candidate) => candidate.id === itemId);
+    if (!item) throw new ApiError(404, "NOT_FOUND", "That item is not on this potluck.");
+    try {
+      await client().send(
+        new TransactWriteCommand({
+          TransactItems: [
+            {
+              Delete: {
+                TableName: tableName(),
+                Key: { pk: eventPk(eventId), sk: itemSk(itemId) },
+                ConditionExpression: "attribute_exists(pk) AND claimedCount = :claimed",
+                ExpressionAttributeValues: { ":claimed": item.claimedCount },
+              },
+            },
+            ...item.claims.map((claim) => ({
+              Delete: {
+                TableName: tableName(),
+                Key: { pk: eventPk(eventId), sk: claimSk(itemId, claim.id) },
+                ConditionExpression: "attribute_exists(pk)",
+              },
+            })),
+          ],
+        }),
+      );
+      return;
+    } catch (err) {
+      const failure = transactionFailure(err);
+      if (failure === "none") throw err;
+    }
+  }
+  throw new ApiError(409, "CONFLICT", "Someone else updated this item. Try again.");
 }

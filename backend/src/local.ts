@@ -1,5 +1,14 @@
+import { existsSync, readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { applyEnvFile } from "./envFile.js";
 import type { ApiEvent } from "./types.js";
+
+// `npm run dev` reads backend/.env when it exists, then fills any gaps below.
+// A key already exported in the shell wins over the file.
+const envPath = new URL("../.env", import.meta.url);
+if (existsSync(envPath)) {
+  applyEnvFile(readFileSync(envPath, "utf8"), process.env);
+}
 
 process.env.AWS_REGION ??= "ap-south-1";
 process.env.AWS_ACCESS_KEY_ID ??= "local";

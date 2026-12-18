@@ -1,8 +1,44 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { apiModeLabel } from "./api";
 import { categoryLabel } from "./format";
 import type { Item } from "./types";
+
+export function ErrorBanner({ message }: { message: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    ref.current?.focus();
+  }, [message]);
+  return (
+    <p ref={ref} className="banner" role="alert" tabIndex={-1}>
+      {message}
+    </p>
+  );
+}
+
+export function CoverageSummary({ items }: { items: Item[] }) {
+  const spots = items.reduce((sum, item) => sum + item.quantity, 0);
+  const covered = items.reduce((sum, item) => sum + Math.min(item.claimedCount, item.quantity), 0);
+  const width = spots === 0 ? 0 : Math.min(100, Math.round((covered / spots) * 100));
+  const label = `${covered} of ${spots} spots covered`;
+  return (
+    <section className="coverage" aria-labelledby="coverage-heading">
+      <h2 id="coverage-heading" className="coverage-title">
+        {label}
+      </h2>
+      <div
+        className="bar"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={Math.max(spots, 0)}
+        aria-valuenow={covered}
+        aria-label={label}
+      >
+        <span style={{ width: `${width}%` }} />
+      </div>
+    </section>
+  );
+}
 
 export function Shell({ children }: { children: ReactNode }) {
   return (
@@ -10,7 +46,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <a className="skip" href="#content">
         Skip to content
       </a>
-      <header className="topbar">
+      <header className="topbar" aria-label="Potluck Pledge">
         <Link to="/" className="brand">
           <PotIcon />
           <span>Potluck Pledge</span>
