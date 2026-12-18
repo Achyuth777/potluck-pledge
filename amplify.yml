@@ -3,10 +3,12 @@ frontend:
   phases:
     preBuild:
       commands:
-        - npm ci --prefix frontend
+        # One shell, so Node 22 stays on PATH for npm ci. Each Amplify
+        # command otherwise starts a new shell and nvm use would not stick.
+        - nvm install 22 && nvm use 22 && npm ci --prefix frontend
     build:
       commands:
-        - npm run build --prefix frontend
+        - nvm use 22 && npm run build --prefix frontend
   artifacts:
     baseDirectory: frontend/dist
     files:
