@@ -5,76 +5,82 @@
 - **Live app:** TODO(Amplify URL)
 - **Demo video (≤ 3 min):** TODO(YouTube link)
 - **Repo:** https://github.com/Achyuth777/potluck-pledge
-- **Team:** TODO(names + roles)
+- **Team:** Achyuth (Achyuth777) — backend, frontend, infra, and writeup
 
 ## The problem
 
-TODO (3 to 4 sentences). Draft:
-Winter is potluck season: Christmas, New Year, Lohri, Pongal, office parties, housing-society get-togethers. They are planned in a group chat. Three people promise cake, nobody brings plates, and the host scrolls 200 messages the night before to work out what is missing. Shared spreadsheets need sign-ins and still let two people write "cake" in the same cell.
+Winter is potluck season: Christmas, New Year, Lohri, Pongal, office parties, housing-society get-togethers. They are planned in a group chat. Three people promise cake, nobody brings plates, and the host scrolls 200 messages the night before to work out what is missing. A shared spreadsheet needs a sign-in and still lets two people type "cake" into the same cell. The host has no single view of what is covered and what is still needed.
 
 ## Who it's for
 
-TODO. Draft:
 - **Hosts** who want one place that shows what is covered and what is still needed.
 - **Guests** who want to tap once, without an app or an account, and know their dish is counted.
-- Families, friend groups, office teams, RWAs/housing societies, college hostels.
+- Families, friend groups, office teams, RWAs and housing societies, and college hostels.
 
 ## What it does
 
-TODO (keep it to what actually works on the live link):
-1. The host creates an event (name, date) and lists items with quantities: dishes, snacks, supplies.
-2. The host gets a guest link to share and a private host link.
-3. Guests type a name and claim an item. They can release their own claim.
-4. A full item can't be claimed again, even if two phones tap at the same moment.
-5. The host board splits **Still needed** and **Covered**.
+1. The host creates an event (name, date, host name) and lists items with quantities: dishes, snacks, and supplies.
+2. The host gets a guest link to share and a private host link. Copy, WhatsApp, and the browser share sheet (where the phone supports it) all use that guest link.
+3. Guests type a name and claim an item. They can release their own claim from the same phone.
+4. A full item cannot be claimed again, even if two phones tap at the same moment. The loser gets "This item is already fully claimed."
+5. The host board shows **X of Y spots covered**, then splits the list into **Still needed** and **Covered**. The board and the guest page refresh on their own while the tab is open.
 
 ## How we built it
 
-TODO: tighten once deployed. Draft:
-- **Frontend:** React + Vite + TypeScript, phone-first, no login.
-- **API:** one Node.js 22 Lambda (TypeScript, bundled with esbuild) behind an API Gateway HTTP API, defined in AWS SAM.
+- **Frontend:** React 19 + Vite + TypeScript, phone-first, no login. The default local mode is a mock API in the browser so the screens can be built without an AWS account.
+- **API:** one Node.js 22 Lambda (TypeScript, bundled with esbuild) behind an API Gateway HTTP API, defined in AWS SAM (`template.yaml`).
 - **Data:** a single DynamoDB table (`pk` = event, `sk` = META / ITEM# / CLAIM#), on-demand.
-- **The core rule:** a claim is a `TransactWriteItems` with two writes: increment `claimedCount` **only if** `claimedCount < quantity`, and put the claim row. DynamoDB commits both or neither, so the last slot can't be taken twice. A test fires two claims at once for the last slot and expects exactly one `201` and one `409`.
-- **Local dev without AWS:** a mock API in the browser, plus DynamoDB Local in Docker for the real handler.
-- **CI:** GitHub Actions runs lint, typecheck, and tests (backend against DynamoDB Local).
+- **The core rule:** a claim is a `TransactWriteItems` with two writes: increment `claimedCount` only if `claimedCount < quantity`, and put the claim row. DynamoDB commits both or neither, so the last slot cannot be taken twice. A test fires two claims at once for the last slot and expects exactly one `201` and one `409`. Eight claims at once still produce one winner and no `500`.
+- **Lost races:** a transaction canceled with `TransactionConflict` (not only `ConditionalCheckFailed`) is a `409`, with a short "try again" message. Reads that decide a race, or that paint the board right after a claim, are strongly consistent, so a full item is not described as still open and a just-saved claim is not missing.
+- **Deleting an item:** the delete transaction requires `claimedCount` to still match the value just read, and it deletes the claim rows in the same transaction. If a new claim lands in between, the delete cancels and retries with that claim included, instead of leaving an orphan row. If the race keeps losing, the host gets `409`, not `500`.
+- **Local dev without AWS:** DynamoDB Local in Docker for the real handler. `npm run dev` in `backend/` loads `backend/.env` when that file exists, and does not override variables already set in the shell.
+- **CI:** GitHub Actions runs lint, typecheck, and tests (backend against DynamoDB Local) on Node 22.
 
 ## Where AWS fits
 
 | Service | Role |
 | --- | --- |
-| AWS Amplify Hosting | Builds the React app from GitHub and serves it on a public URL (with an SPA rewrite for deep links) |
+| AWS Amplify Hosting | Builds the React app from GitHub and serves it on a public URL (with an SPA rewrite for deep links). `amplify.yml` installs Node 22 in the same shell as `npm ci`, then selects it again for the production build. |
 | Amazon API Gateway (HTTP API) | Public HTTPS endpoint, CORS, routes |
 | AWS Lambda (Node.js 22) | Validation, the host-link check, and the claim/release logic |
 | Amazon DynamoDB (on-demand) | Events, items, claims. Conditional transactions enforce "no doubles" |
 | AWS SAM / CloudFormation | The whole backend as code in `template.yaml` |
-| Amazon CloudWatch Logs | Lambda logs (claim accepted/refused) |
+| Amazon CloudWatch Logs | One JSON line per claim result: `{"evt":"claim","result":"accepted" or "refused","eventId","itemId"}`. No guest names and no tokens. |
 
-Region: ap-south-1 (Mumbai). No servers, no VPC, no NAT Gateway. Cost: TODO (expected ≈ $0 on the free tier; quote the actual bill on Sunday).
+Region: ap-south-1 (Mumbai). No servers, no VPC, no NAT Gateway. The stack is not deployed from this branch (a human runs `sam deploy`). Expected cost for the hackathon weekend is about $0 on the free tier: on-demand DynamoDB, one Lambda, an HTTP API, and Amplify Hosting. The live bill is checked on Sunday before submit.
 
 ## Challenges
 
-TODO: real ones from the weekend (for example SPA rewrites on Amplify, the SAM esbuild handler path, CORS, the race-condition test).
+- **Node version.** The frontend smoke test fails on Node 24. Amplify's build image does not keep `nvm use` across separate commands, because each command is a new shell. The build file chains `nvm install 22 && nvm use 22` with `npm ci`, and selects 22 again for `npm run build`.
+- **SAM and esbuild on Windows.** `sam build` cannot find esbuild unless `backend/node_modules/.bin` is on PATH. The bundle is `handler.js` at the root of the function folder, and SAM rewrites `Handler` to `handler.handler` in the built template. No template change was required.
+- **Two different ways a transaction dies.** A full item cancels with `ConditionalCheckFailed`. Two writes that overlap can cancel with `TransactionConflict` instead. Treating only the first one as a normal race turned the second into a 500. Both are now `409`.
+- **A read that is one step behind.** After the losing claim, the API reads the item to choose "already full" or "try again". An eventually consistent read can miss the winning write and call a full item a conflict. The same gap can hide a claim the guest just saved. Those reads are strongly consistent.
+- **Delete versus a claim in flight.** Loading the claim list and then deleting only those rows lets a claim commit after the read and survive the delete. The delete now fails closed on `claimedCount` and retries.
+- **The screen lying about a saved claim.** If the claim succeeded and the follow-up refresh failed, the page used to show the claim as failed, and a retry could take another slot. The claim stays on screen, and each item keeps its own pending state so one request cannot re-enable another item's button.
+- **Still ahead, on the AWS account:** the live API, the Amplify app, the SPA rewrite, and the phone pass on the public URL. Those are human deploy steps. This writeup does not pretend they are done.
 
 ## What we learned
 
-TODO
+The button can hide a full item, and two phones can still tap together. The rule has to be a DynamoDB condition inside a transaction, with a test that actually fires both claims. A lost race is a normal answer (`409`), not a server error. The mock API is enough to build and demo the screens on a laptop; DynamoDB Local is what proves the transaction. Leaving the Lambda out of a VPC, and leaving the table on-demand, is what keeps a weekend project off a NAT Gateway bill.
 
 ## AI tools used
 
-Keep this list current. Every teammate adds what they used, the day they use it.
+Kept current through 18 Dec 2026. Teammates add a row if they use another tool before submission.
 
 | Tool | Who | What it did |
 | --- | --- | --- |
-| Grok Build | TODO | Drafted the starter: SAM template, Lambda + DynamoDB claim logic, React screens, tests, CI, README |
-| Claude Code (Claude Opus 5.5) | TODO | Read the repo and wrote the team plan: `AGENTS.md`, `TASKS.md`, `docs/DEMO.md`, this writeup skeleton |
-| Cursor | TODO | TODO, or remove if unused |
-| TODO | | |
+| Grok Build | Achyuth | Drafted the starter: SAM template, Lambda and DynamoDB claim logic, React screens, tests, CI, and the README |
+| Claude Code (Claude Opus 5.5) | Achyuth | Read the repo and wrote the team plan: `AGENTS.md`, `TASKS.md`, `docs/DEMO.md`, and the first writeup skeleton |
+| Cursor Bugbot | Achyuth | Reviewed the starter pull request and flagged claim/release conflicts, stale reads, item-delete races, guest pending state, and local `.env` loading |
+| Grok Build (Cursor cloud agent, Grok 4.7) | Achyuth | Fixed those review findings, pinned the Amplify build to Node 22, and added auto-refresh, WhatsApp share, the coverage bar, claim log lines, handler tests, and the phone and accessibility pass |
 
 All code was written for this hackathon. Libraries used are the usual ones (React, Vite, AWS SDK v3, SAM, DynamoDB Local). No code was copied from older projects.
 
 ## What's next
 
+These are not in this build. They wait until the app is live on Amplify.
+
 - Host login with Amazon Cognito instead of the secret host link.
 - A reminder to the host the day before, about items that are still open (EventBridge Scheduler + SNS).
-- "Brought it" tick on the day, dietary tags (veg, Jain, no nuts), a Hindi toggle.
-- Edit quantities safely (never below what's already claimed).
+- A "Brought it" tick on the day, dietary tags (veg, Jain, no nuts), and a Hindi toggle.
+- Edit quantities safely, never below what is already claimed.
