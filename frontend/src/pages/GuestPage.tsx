@@ -157,15 +157,16 @@ function addClaim(
 ): PotluckEvent {
   return {
     ...event,
-    items: event.items.map((item) =>
-      item.id === itemId
-        ? {
-            ...item,
-            claimedCount: item.claimedCount + 1,
-            claims: [...item.claims, claim],
-          }
-        : item,
-    ),
+    items: event.items.map((item) => {
+      if (item.id !== itemId) return item;
+      // A live refresh may already include this claim before the response arrives.
+      if (item.claims.some((existing) => existing.id === claim.id)) return item;
+      return {
+        ...item,
+        claimedCount: item.claimedCount + 1,
+        claims: [...item.claims, claim],
+      };
+    }),
   };
 }
 
@@ -174,6 +175,7 @@ function removeClaim(event: PotluckEvent, itemId: string, claimId: string): Potl
     ...event,
     items: event.items.map((item) => {
       if (item.id !== itemId) return item;
+      if (!item.claims.some((existing) => existing.id === claimId)) return item;
       return {
         ...item,
         claimedCount: Math.max(0, item.claimedCount - 1),

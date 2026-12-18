@@ -33,7 +33,11 @@ export function HostPage() {
       setItemName("");
       setQuantity(1);
       saved = true;
-      patchEvent((current) => ({ ...current, items: [...current.items, item] }));
+      patchEvent((current) =>
+        current.items.some((existing) => existing.id === item.id)
+          ? current
+          : { ...current, items: [...current.items, item] },
+      );
     } catch (err) {
       setFormError(errorMessage(err));
     }
