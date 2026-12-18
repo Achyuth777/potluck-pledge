@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { errorMessage, getApi } from "../api";
 import { ItemSections, Shell } from "../components";
@@ -22,9 +22,12 @@ export function HostPage() {
   const [category, setCategory] = useState<Category>("dish");
   const [pending, setPending] = useState(false);
   const [copied, setCopied] = useState("");
+  const refreshGen = useRef(0);
 
   async function reload() {
+    const gen = ++refreshGen.current;
     const view = await getApi().getEvent(eventId, adminToken);
+    if (gen !== refreshGen.current) return;
     setEvent(view);
   }
 
@@ -47,26 +50,47 @@ export function HostPage() {
     formEvent.preventDefault();
     setPending(true);
     setFormError(null);
+    let saved = false;
     try {
-      await getApi().addItem(eventId, adminToken, { name: itemName, quantity, category });
+      const item = await getApi().addItem(eventId, adminToken, { name: itemName, quantity, category });
       setItemName("");
       setQuantity(1);
-      await reload();
+      saved = true;
+      refreshGen.current += 1;
+      setEvent((current) => (current ? { ...current, items: [...current.items, item] } : current));
     } catch (err) {
       setFormError(errorMessage(err));
-    } finally {
-      setPending(false);
     }
+    if (saved) {
+      try {
+        await reload();
+      } catch {
+        setFormError("The item was added, but the list could not refresh.");
+      }
+    }
+    setPending(false);
   }
 
   async function onRemove(item: Item) {
     if (!window.confirm(`Remove ${item.name}? Claims on it will be removed too.`)) return;
     setFormError(null);
+    let saved = false;
     try {
       await getApi().deleteItem(eventId, adminToken, item.id);
-      await reload();
+      saved = true;
+      refreshGen.current += 1;
+      setEvent((current) =>
+        current ? { ...current, items: current.items.filter((candidate) => candidate.id !== item.id) } : current,
+      );
     } catch (err) {
       setFormError(errorMessage(err));
+    }
+    if (saved) {
+      try {
+        await reload();
+      } catch {
+        setFormError("The item was removed, but the list could not refresh.");
+      }
     }
   }
 

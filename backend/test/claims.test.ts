@@ -1,3 +1,5 @@
+import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import { DynamoDBDocumentClient, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { describe, expect, it, beforeAll } from "vitest";
 import { handler } from "../src/handler.js";
 import { ensureTable } from "../src/store.js";
@@ -200,4 +202,71 @@ describe("potluck claims", () => {
     );
     expect(badDate.statusCode).toBe(400);
   });
+
+  it("returns 201 or 409, never 500, when many claims race for the last slot", async () => {
+    const created = await createPotluck();
+    const cake = await addCake(created.event.id, created.adminToken, 1);
+    const path = `/events/${created.event.id}/items/${cake.id}/claims`;
+    const results = await Promise.all(
+      Array.from({ length: 8 }, (_, index) =>
+        handler(request("POST", path, { guestName: `Guest ${index}` })),
+      ),
+    );
+
+    expect(results.map((result) => result.statusCode).sort()).toEqual([201, 409, 409, 409, 409, 409, 409, 409]);
+    for (const result of results) {
+      if (result.statusCode === 409) {
+        expect(["ITEM_FULL", "CONFLICT"]).toContain(read<{ code: string }>(result).code);
+      }
+    }
+
+    const view = read<PublicEvent>(await handler(request("GET", `/events/${created.event.id}`)));
+    expect(view.items[0]?.claimedCount).toBe(1);
+    expect(view.items[0]?.claims).toHaveLength(1);
+  });
+
+  it("does not leave a claim behind when delete races a new claim", async () => {
+    for (let round = 0; round < 5; round++) {
+      const created = await createPotluck();
+      const cake = await addCake(created.event.id, created.adminToken, 3);
+      const claimPath = `/events/${created.event.id}/items/${cake.id}/claims`;
+      const deletePath = `/events/${created.event.id}/items/${cake.id}`;
+      const results = await Promise.all([
+        handler(request("POST", claimPath, { guestName: "Priya" })),
+        handler(request("POST", claimPath, { guestName: "Rahul" })),
+        handler(request("DELETE", deletePath, undefined, created.adminToken)),
+      ]);
+
+      for (const result of results) expect(result.statusCode).not.toBe(500);
+      const rows = await eventRows(created.event.id);
+      const items = rows.filter((row) => row.entity === "item");
+      const claims = rows.filter((row) => row.entity === "claim");
+      if (items.length === 0) {
+        expect(claims).toEqual([]);
+      } else {
+        expect(items).toHaveLength(1);
+        expect(claims).toHaveLength(Number(items[0]?.claimedCount ?? 0));
+      }
+    }
+  });
 });
+
+async function eventRows(eventId: string): Promise<Record<string, unknown>[]> {
+  const endpoint = process.env.DYNAMODB_ENDPOINT ?? "http://127.0.0.1:8000";
+  const doc = DynamoDBDocumentClient.from(
+    new DynamoDBClient({
+      region: "ap-south-1",
+      endpoint,
+      credentials: { accessKeyId: "local", secretAccessKey: "local" },
+    }),
+  );
+  const page = await doc.send(
+    new QueryCommand({
+      TableName: process.env.TABLE_NAME ?? "PotluckPledgeTest",
+      KeyConditionExpression: "pk = :pk",
+      ExpressionAttributeValues: { ":pk": `EVENT#${eventId}` },
+      ConsistentRead: true,
+    }),
+  );
+  return (page.Items ?? []) as Record<string, unknown>[];
+}
