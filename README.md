@@ -4,7 +4,13 @@ One shared list for a winter potluck. The host writes what is needed (dishes, sn
 
 It is for hosts of Christmas, New Year, Lohri, Pongal, office parties, and society get-togethers.
 
-This is a starter for a beginner team at WeMakeDevs Winter Hacks (AWS). One working feature is the goal. Login and reminder emails are left as hooks, not built.
+Built by a beginner team for WeMakeDevs Winter Hacks (AWS). One feature, done properly: a claim can never be taken twice.
+
+- **Live app:** _Amplify URL goes here once the site is deployed (task M6)._
+- **Demo video (under 3 minutes):** _YouTube link goes here (task D5)._
+- **Writeup:** [docs/WRITEUP.md](docs/WRITEUP.md)
+
+Login and reminder emails are not built. They are listed under Stretch below.
 
 ## What works today
 
@@ -15,6 +21,10 @@ This is a starter for a beginner team at WeMakeDevs Winter Hacks (AWS). One work
 - A full item stays full. The API refuses the extra claim.
 - A guest can release their own claim.
 - The host board splits **Still needed** and **Covered**.
+- The host board and the guest page refresh on their own every 5 seconds, so a claim on one phone appears on the other.
+- The host board shows "N of M spots covered" with a progress bar.
+- The host can share the guest link to WhatsApp (or the phone's share sheet) in one tap, or copy it.
+- The API logs one line per claim result (accepted or refused, with ids only, never names or tokens) so the refusal is visible in CloudWatch.
 - The pages fit a phone screen.
 
 There is no account login in this version. The host link is the secret. Anyone with that link can edit the list. Guests only need the public link.
@@ -64,7 +74,7 @@ sequenceDiagram
   end
 ```
 
-| Service | What it does | In this starter |
+| Service | What it does | Status |
 | --- | --- | --- |
 | Amplify Hosting | Puts the React site on a public URL | Yes. Build file is `amplify.yml` |
 | API Gateway HTTP API | Receives "create", "claim", and the other calls | Yes. Defined in `template.yaml` |
@@ -289,7 +299,9 @@ Changing an item's quantity is not in the MVP. Delete the item and add it again.
 
 List these in the hackathon writeup, and add any other tool the team uses before you submit.
 
-- **Grok Build** — drafted this starter: the SAM template, the Lambda and DynamoDB claim logic, the React screens, the tests, CI, and this README.
+- **Grok Build** — drafted the starting code: the SAM template, the Lambda and DynamoDB claim logic, the React screens, the tests, CI, and the first README.
+- **Cursor** — added the 5-second refresh, sharing, coverage summary, claim logs, the extra backend tests, and the Amplify Node 22 pin (PR #4).
+- **Claude Code** — wrote the team plan (`AGENTS.md`, `TASKS.md`, `docs/DEMO.md`), checked the local setup and `sam build`, reviewed PR #4, and set the agent guardrails.
 
 Libraries are the normal ones (React, Vite, the AWS SDK, SAM, DynamoDB Local). The claim rule and the screens were written for this repo. No code was copied from an older project.
 
