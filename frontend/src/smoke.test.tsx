@@ -24,11 +24,20 @@ describe("potluck pledge", () => {
     await user.click(screen.getByRole("button", { name: "Create event" }));
 
     expect(await screen.findByRole("heading", { name: "New Year potluck" })).toBeInTheDocument();
+    expect(screen.getByText("0 of 0 spots covered")).toBeInTheDocument();
+    const share = screen.getByRole("link", { name: "Share on WhatsApp" });
+    const href = share.getAttribute("href") ?? "";
+    expect(href.startsWith("https://wa.me/?text=")).toBe(true);
+    const shared = decodeURIComponent(href.slice("https://wa.me/?text=".length));
+    expect(shared).toContain("New Year potluck");
+    expect(shared).toContain("/e/");
+    expect(screen.getByRole("button", { name: "Copy guest link" })).toBeInTheDocument();
     const hostPath = router.state.location.pathname;
 
     await user.type(screen.getByLabelText("Item"), "Cake");
     await user.click(screen.getByRole("button", { name: "Add item" }));
     expect(await screen.findByRole("heading", { name: "Cake" })).toBeInTheDocument();
+    expect(screen.getByText("0 of 1 spots covered")).toBeInTheDocument();
 
     await user.click(screen.getByRole("link", { name: "Open guest page" }));
     expect(await screen.findByText(/Hosted by Achyuth/)).toBeInTheDocument();
@@ -48,6 +57,7 @@ describe("potluck pledge", () => {
 
     await router.navigate(hostPath);
     expect(await screen.findByText("Host board")).toBeInTheDocument();
+    expect(screen.getByText("1 of 1 spots covered")).toBeInTheDocument();
     const covered = screen.getByRole("region", { name: /^Covered/ });
     expect(within(covered).getByRole("heading", { name: "Cake" })).toBeInTheDocument();
     expect(within(covered).getByText("Priya")).toBeInTheDocument();

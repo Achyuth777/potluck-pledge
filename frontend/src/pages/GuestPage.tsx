@@ -1,45 +1,25 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { errorMessage, getApi } from "../api";
-import { ItemSections, Shell } from "../components";
+import { ErrorBanner, ItemSections, Shell } from "../components";
 import { formatEventDate } from "../format";
 import { dropToken, loadGuestName, loadTokens, saveGuestName, saveToken } from "../storage";
 import type { Item, PotluckEvent } from "../types";
+import { useLiveEvent } from "../useLiveEvent";
 
 // TODO(stretch): a "Brought" tick on the day, dietary tags (veg, Jain, no nuts),
 // and a Hindi language toggle. Add them only after claim and release are solid.
 
 export function GuestPage() {
   const { eventId = "" } = useParams();
-  const [event, setEvent] = useState<PotluckEvent | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const { event, loadError, reload, patchEvent } = useLiveEvent(eventId);
   const [name, setName] = useState(loadGuestName);
   const [tokens, setTokens] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [pendingIds, setPendingIds] = useState<Record<string, number>>({});
-  const refreshGen = useRef(0);
-
-  async function reload() {
-    const gen = ++refreshGen.current;
-    const view = await getApi().getEvent(eventId);
-    if (gen !== refreshGen.current) return;
-    setEvent(view);
-  }
 
   useEffect(() => {
     setTokens(loadTokens(eventId));
-    let cancelled = false;
-    getApi()
-      .getEvent(eventId)
-      .then((view) => {
-        if (!cancelled) setEvent(view);
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) setLoadError(errorMessage(err));
-      });
-    return () => {
-      cancelled = true;
-    };
   }, [eventId]);
 
   function markPending(itemId: string, delta: number) {
@@ -67,8 +47,7 @@ export function GuestPage() {
       setTokens(loadTokens(eventId));
       saveGuestName(guestName);
       saved = true;
-      refreshGen.current += 1;
-      setEvent((current) => (current ? addClaim(current, item.id, result.claim) : current));
+      patchEvent((current) => addClaim(current, item.id, result.claim));
     } catch (err) {
       setError(errorMessage(err));
     }
@@ -92,8 +71,7 @@ export function GuestPage() {
       dropToken(eventId, claimId);
       setTokens(loadTokens(eventId));
       saved = true;
-      refreshGen.current += 1;
-      setEvent((current) => (current ? removeClaim(current, item.id, claimId) : current));
+      patchEvent((current) => removeClaim(current, item.id, claimId));
     } catch (err) {
       setError(errorMessage(err));
     }
@@ -110,9 +88,7 @@ export function GuestPage() {
   if (loadError) {
     return (
       <Shell>
-        <p className="banner" role="alert">
-          {loadError}
-        </p>
+        <ErrorBanner message={loadError} />
       </Shell>
     );
   }
@@ -152,11 +128,7 @@ export function GuestPage() {
         </label>
         <p className="hint">Change the name if someone else is using this phone. Saved claims stay.</p>
       </form>
-      {error ? (
-        <p className="banner" role="alert">
-          {error}
-        </p>
-      ) : null}
+      {error ? <ErrorBanner message={error} /> : null}
       {event.items.length === 0 ? (
         <p className="empty">The host has not added anything yet. Check back in a bit.</p>
       ) : (
@@ -234,7 +206,13 @@ function ClaimActions({
   return (
     <div className="actions">
       {mine ? (
-        <button type="button" className="secondary" disabled={pending} onClick={() => onRelease(mine.id)}>
+        <button
+          type="button"
+          className="secondary"
+          disabled={pending}
+          aria-busy={pending}
+          onClick={() => onRelease(mine.id)}
+        >
           {pending ? "Saving…" : "Release my claim"}
         </button>
       ) : null}
@@ -243,6 +221,7 @@ function ClaimActions({
           type="button"
           className={full ? "secondary" : "primary"}
           disabled={pending}
+          aria-busy={pending}
           onClick={onClaim}
         >
           {pending ? "Saving…" : full ? "Try to claim" : "I'll bring this"}
