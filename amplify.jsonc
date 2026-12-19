@@ -1,0 +1,13 @@
+// Read by AWS Amplify (Gen 3) on every deploy. Values here override the console.
+// Environment variables (VITE_API_MODE, VITE_API_URL) stay in the console.
+{
+  "name": "potluck-pledge",
+  "deploy": {
+    "install": "npm ci --prefix frontend",
+    "build": "npm run build --prefix frontend",
+    "output_directory": "frontend/dist"
+  },
+  // Guest and host links (/e/..., /host/...) are React routes, not files.
+  // Without this they return 404 when opened directly or refreshed.
+  "spa_fallback": "/index.html"
+}
