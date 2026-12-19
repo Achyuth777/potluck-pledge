@@ -7,7 +7,7 @@ Description: Potluck Pledge API. Lambda, HTTP API, and on-demand DynamoDB. No NA
 # - This function is not in a VPC. A VPC Lambda needs a NAT Gateway or a
 #   DynamoDB VPC endpoint, and a NAT Gateway is not free. Leave it out.
 # - Do not add Provisioned Concurrency. That is an always-on charge.
-# - Deploy only in ap-south-1 (Mumbai).
+# - Deploy only in ap-southeast-2 (Sydney). The team account is limited to it.
 
 Globals:
   Function:
