@@ -2,6 +2,11 @@ import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { errorMessage, getApi } from "../api";
 import { ErrorBanner, Shell } from "../components";
+import { FaqList } from "../landing/FaqList";
+import { HowItWorks } from "../landing/HowItWorks";
+import { OccasionMarquee } from "../landing/OccasionMarquee";
+import { OrbitStage } from "../landing/OrbitStage";
+import { PhoneShowcase } from "../landing/PhoneShowcase";
 
 export function HomePage() {
   const navigate = useNavigate();
@@ -24,55 +29,72 @@ export function HomePage() {
     }
   }
 
+  function focusCreate() {
+    const input = document.getElementById("event-name");
+    input?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (input instanceof HTMLInputElement) input.focus();
+  }
+
   return (
-    <Shell>
+    <Shell home>
       <section className="hero">
-        <p className="eyebrow">Winter get-togethers</p>
-        <h1>One list. No doubles.</h1>
-        <p className="lede">
-          Five people bring cake. Nobody brings plates. Potluck Pledge gives the host one link.
-          Guests type their name and claim a dish, a snack, chairs, or a speaker. When an item
-          is full, the next claim is refused.
-        </p>
-      </section>
-      <ol className="steps">
-        <li>Host creates the event and lists what is needed, with a quantity.</li>
-        <li>Guests open the shared link and claim a spot.</li>
-        <li>The host sees what is covered and what is still missing.</li>
-      </ol>
-      <form className="panel" onSubmit={onSubmit}>
-        <h2>Create a potluck</h2>
-        {error ? <ErrorBanner message={error} /> : null}
-        <label>
-          Event name
-          <input
-            value={name}
-            onChange={(input) => setName(input.target.value)}
-            maxLength={80}
-            required
-            placeholder="Lohri on the terrace"
-          />
-        </label>
-        <div className="split">
+        <div className="hero-glow" aria-hidden="true" />
+        <div className="hero-copy">
+          <p className="eyebrow">Winter get-togethers</p>
+          <h1>
+            One list. <span className="highlight">No doubles.</span>
+          </h1>
+          <p className="lede">
+            Guests claim a dish from one shared link. When a spot is full, the next claim is refused.
+          </p>
+        </div>
+        <OrbitStage />
+        <form className="panel create-card" id="create" onSubmit={onSubmit}>
+          <h2>Create a potluck</h2>
+          {error ? <ErrorBanner message={error} /> : null}
           <label>
-            Date
-            <input type="date" value={date} onChange={(input) => setDate(input.target.value)} required />
-          </label>
-          <label>
-            Your name
+            Event name
             <input
-              value={hostName}
-              onChange={(input) => setHostName(input.target.value)}
-              maxLength={40}
+              id="event-name"
+              value={name}
+              onChange={(input) => setName(input.target.value)}
+              maxLength={80}
               required
-              placeholder="Achyuth"
+              placeholder="Lohri on the terrace"
             />
           </label>
-        </div>
-        <button className="primary" type="submit" disabled={pending}>
-          {pending ? "Creating…" : "Create event"}
+          <div className="split">
+            <label>
+              Date
+              <input type="date" value={date} onChange={(input) => setDate(input.target.value)} required />
+            </label>
+            <label>
+              Your name
+              <input
+                value={hostName}
+                onChange={(input) => setHostName(input.target.value)}
+                maxLength={40}
+                required
+                placeholder="Achyuth"
+              />
+            </label>
+          </div>
+          <button className="primary" type="submit" disabled={pending}>
+            {pending ? "Creating…" : "Create event"}
+          </button>
+        </form>
+      </section>
+      <PhoneShowcase />
+      <OccasionMarquee />
+      <HowItWorks />
+      <FaqList />
+      <section className="cta-banner">
+        <h2>Ready when the group chat is not</h2>
+        <p>Make the list, share one link, and let every claim stay single.</p>
+        <button type="button" className="primary" onClick={focusCreate}>
+          Create your potluck
         </button>
-      </form>
+      </section>
     </Shell>
   );
 }

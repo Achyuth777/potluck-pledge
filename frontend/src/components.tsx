@@ -40,17 +40,34 @@ export function CoverageSummary({ items }: { items: Item[] }) {
   );
 }
 
-export function Shell({ children }: { children: ReactNode }) {
+export function Shell({ children, home = false }: { children: ReactNode; home?: boolean }) {
+  function jumpToCreate() {
+    const input = document.getElementById("event-name");
+    input?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (input instanceof HTMLInputElement) input.focus();
+  }
+
   return (
-    <div className="page">
+    <div className={home ? "page page-home" : "page page-app"}>
       <a className="skip" href="#content">
         Skip to content
       </a>
       <header className="topbar" aria-label="Potluck Pledge">
-        <Link to="/" className="brand">
-          <PotIcon />
-          <span>Potluck Pledge</span>
-        </Link>
+        <div className="nav-pill">
+          <Link to="/" className="brand">
+            <PotIcon />
+            <span>Potluck Pledge</span>
+          </Link>
+          {home ? (
+            <button type="button" className="nav-cta" onClick={jumpToCreate}>
+              Create a potluck
+            </button>
+          ) : (
+            <Link to="/" className="nav-cta">
+              Create a potluck
+            </Link>
+          )}
+        </div>
       </header>
       <main id="content">{children}</main>
       <footer className="foot">{apiModeLabel()}</footer>
@@ -139,7 +156,7 @@ function PotIcon() {
   return (
     <svg className="pot" viewBox="0 0 32 32" aria-hidden="true">
       <path d="M8 14h16c0 6.2-3.4 10-8 10s-8-3.8-8-10z" fill="currentColor" />
-      <path d="M6.5 13h19v2.2h-19z" fill="#e6b15a" />
+      <path d="M6.5 13h19v2.2h-19z" fill="#ffd56a" />
       <path
         d="M12 13c.4-3 2-5 4-5s3.6 2 4 5"
         fill="none"

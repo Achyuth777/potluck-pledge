@@ -14,8 +14,10 @@ export const routes: RouteObject[] = [
 function NotFound() {
   return (
     <Shell>
-      <h1>That page is not on the list.</h1>
-      <p className="lede">Check the link, or start a new potluck from the home page.</p>
+      <section className="panel">
+        <h1>That page is not on the list.</h1>
+        <p className="lede">Check the link, or start a new potluck from the home page.</p>
+      </section>
     </Shell>
   );
 }

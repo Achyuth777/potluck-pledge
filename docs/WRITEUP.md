@@ -76,6 +76,7 @@ Kept current through 19 Dec 2026. Teammates add a row if they use another tool b
 | Cursor Bugbot | Achyuth | Reviewed the starter pull request and flagged claim/release conflicts, stale reads, item-delete races, guest pending state, and local `.env` loading |
 | Grok Build (Cursor cloud agent, Grok 4.7) | Achyuth | Fixed those review findings, pinned the Amplify build to Node 22, and added auto-refresh, WhatsApp share, the coverage bar, claim log lines, handler tests, and the phone and accessibility pass |
 | Grok Build (Cursor cloud agent, Grok 4.7) | Achyuth | Tightened the Claude Code deny rules after Bugbot's review of PR #5: main pushes, force-push flags, SAM option order, Windows launchers, PowerShell, other `.env*` files, and subdirectory sessions |
+| Grok Build (Cursor cloud agent, Grok 4.7) | Achyuth | Redesigned the frontend in a Sherbet-inspired style: home hero with a CSS 3D dish orbit, phone showcase, FAQ, and the same design system on the host and guest pages |
 
 All code was written for this hackathon. Libraries used are the usual ones (React, Vite, AWS SDK v3, SAM, DynamoDB Local). No code was copied from older projects.
 
