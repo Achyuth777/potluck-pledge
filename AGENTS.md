@@ -16,12 +16,12 @@ Hackathon: WeMakeDevs Winter Hacks (AWS). Deadline **Sun Dec 20, 2026, 23:59 IST
 | API | One Lambda (Node.js 22, TypeScript, bundled by esbuild through SAM) behind an API Gateway HTTP API | `backend/src/handler.ts` |
 | Data | DynamoDB, one table `potluck-pledge`, on-demand, `pk`/`sk` single-table design | `backend/src/store.ts` |
 | Infra | AWS SAM | `template.yaml` |
-| Hosting | Amplify Hosting | `amplify.yml` |
+| Hosting | AWS Amplify (Gen 3), live at https://potluck-pledge.amplify.app | `amplify.jsonc` |
 | Local DB | DynamoDB Local 3.3.2 in Docker | `docker-compose.yml` |
 | Tests | Vitest (backend against DynamoDB Local, frontend with jsdom + Testing Library) | `backend/test/`, `frontend/src/*.test.tsx` |
 | CI | GitHub Actions: lint, typecheck, test, build | `.github/workflows/ci.yml` |
 
-Region for everything: **ap-south-1 (Mumbai)**. Node **22** (`.nvmrc`). Use Node 22 locally: on Node 24 the frontend smoke test fails (see T0 in `TASKS.md`).
+Region for everything: **ap-southeast-2 (Sydney)**, because the AWS account is limited to it. Node **22** (`.nvmrc`). Use Node 22 locally: on Node 24 the frontend smoke test fails (see M0 in `TASKS.md`).
 
 ## Commands
 
@@ -50,7 +50,8 @@ To point the local frontend at the local API, create `frontend/.env.local` with 
 ```text
 template.yaml               SAM: HttpApi, ApiFunction, EventsTable, Outputs (ApiUrl, TableName, Region)
 samconfig.toml.example      Answers for sam deploy --guided (real samconfig.toml is gitignored)
-amplify.yml                 Amplify build: npm ci + build in frontend/, publish frontend/dist
+amplify.jsonc               Amplify Gen 3: build commands, output folder, spa_fallback for /e and /host links
+amplify.yml                 Build file for the older Amplify Hosting console (not used by the live site)
 docker-compose.yml          DynamoDB Local
 backend/
   src/handler.ts            Routing, input validation, host check (x-admin-token), error -> JSON

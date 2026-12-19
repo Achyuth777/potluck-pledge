@@ -2,7 +2,7 @@
 
 > One link. No doubles. A shared potluck list where every item can only be claimed as many times as it's needed, enforced by DynamoDB, not by hope.
 
-- **Live app:** TODO(Amplify URL)
+- **Live app:** https://potluck-pledge.amplify.app
 - **Demo video (≤ 3 min):** TODO(YouTube link)
 - **Repo:** https://github.com/Achyuth777/potluck-pledge
 - **Team:** Achyuth (Achyuth777) — backend, frontend, infra, and writeup
@@ -40,24 +40,26 @@ Winter is potluck season: Christmas, New Year, Lohri, Pongal, office parties, ho
 
 | Service | Role |
 | --- | --- |
-| AWS Amplify Hosting | Builds the React app from GitHub and serves it on a public URL (with an SPA rewrite for deep links). `amplify.yml` installs Node 22 in the same shell as `npm ci`, then selects it again for the production build. |
+| AWS Amplify Hosting | Builds the React app from GitHub and serves it on a public URL. `amplify.jsonc` holds the build commands and the fallback that lets shared guest links open directly. |
 | Amazon API Gateway (HTTP API) | Public HTTPS endpoint, CORS, routes |
 | AWS Lambda (Node.js 22) | Validation, the host-link check, and the claim/release logic |
 | Amazon DynamoDB (on-demand) | Events, items, claims. Conditional transactions enforce "no doubles" |
 | AWS SAM / CloudFormation | The whole backend as code in `template.yaml` |
 | Amazon CloudWatch Logs | One JSON line per claim result: `{"evt":"claim","result":"accepted" or "refused","eventId","itemId"}`. No guest names and no tokens. |
 
-Region: ap-south-1 (Mumbai). No servers, no VPC, no NAT Gateway. The stack is not deployed from this branch (a human runs `sam deploy`). Expected cost for the hackathon weekend is about $0 on the free tier: on-demand DynamoDB, one Lambda, an HTTP API, and Amplify Hosting. The live bill is checked on Sunday before submit.
+Region: ap-southeast-2 (Sydney). No servers, no VPC, no NAT Gateway. A human ran every deploy. Expected cost for the hackathon weekend is about $0 on the free tier: on-demand DynamoDB, one Lambda, an HTTP API, and Amplify Hosting. The live bill is checked on Sunday before submit.
 
 ## Challenges
 
-- **Node version.** The frontend smoke test fails on Node 24. Amplify's build image does not keep `nvm use` across separate commands, because each command is a new shell. The build file chains `nvm install 22 && nvm use 22` with `npm ci`, and selects 22 again for `npm run build`.
+- **Node version.** The frontend smoke test fails on Node 24, so local work and CI use Node 22.
 - **SAM and esbuild on Windows.** `sam build` cannot find esbuild unless `backend/node_modules/.bin` is on PATH. The bundle is `handler.js` at the root of the function folder, and SAM rewrites `Handler` to `handler.handler` in the built template. No template change was required.
 - **Two different ways a transaction dies.** A full item cancels with `ConditionalCheckFailed`. Two writes that overlap can cancel with `TransactionConflict` instead. Treating only the first one as a normal race turned the second into a 500. Both are now `409`.
 - **A read that is one step behind.** After the losing claim, the API reads the item to choose "already full" or "try again". An eventually consistent read can miss the winning write and call a full item a conflict. The same gap can hide a claim the guest just saved. Those reads are strongly consistent.
 - **Delete versus a claim in flight.** Loading the claim list and then deleting only those rows lets a claim commit after the read and survive the delete. The delete now fails closed on `claimedCount` and retries.
 - **The screen lying about a saved claim.** If the claim succeeded and the follow-up refresh failed, the page used to show the claim as failed, and a retry could take another slot. The claim stays on screen, and each item keeps its own pending state so one request cannot re-enable another item's button.
-- **Still ahead, on the AWS account:** the live API, the Amplify app, the SPA rewrite, and the phone pass on the public URL. Those are human deploy steps. This writeup does not pretend they are done.
+- **The region we planned was blocked.** We planned for Mumbai, but our new AWS account refused the deploy there. The account is limited to Sydney, so the whole stack runs in `ap-southeast-2`.
+- **Every shared link was a 404.** The home page worked on Amplify, but a guest link opened directly did not, because `/e/...` is a React route and not a file. `spa_fallback` in `amplify.jsonc` fixed it.
+- **Preview is not production.** Our first phone test used an Amplify preview address. It did not have our API settings, so it ran in mock mode and the shared link said "No potluck with that link." The same test passed on the production address.
 
 ## What we learned
 
@@ -70,7 +72,7 @@ Kept current through 19 Dec 2026. Teammates add a row if they use another tool b
 | Tool | Who | What it did |
 | --- | --- | --- |
 | Grok Build | Achyuth | Drafted the starter: SAM template, Lambda and DynamoDB claim logic, React screens, tests, CI, and the README |
-| Claude Code (Claude Opus 5.5, then Sonnet 5.5) | Achyuth | Read the repo and wrote the team plan: `AGENTS.md`, `TASKS.md`, `docs/DEMO.md`, and the first writeup skeleton. Later checked the local setup and `sam build`, reviewed PR #4 (no changes needed), added the agent deny rules in `.claude/settings.json`, and rewrote the README top |
+| Claude Code (Claude Opus 5.5, then Sonnet 5.5) | Achyuth | Read the repo and wrote the team plan: `AGENTS.md`, `TASKS.md`, `docs/DEMO.md`, and the first writeup skeleton. Later checked the local setup and `sam build`, reviewed PR #4 (no changes needed), added the agent deny rules in `.claude/settings.json`, and rewrote the README top. Guided the AWS deploy (Achyuth ran every command), tested the live API, fixed the 404 on shared links, and updated the docs |
 | Cursor Bugbot | Achyuth | Reviewed the starter pull request and flagged claim/release conflicts, stale reads, item-delete races, guest pending state, and local `.env` loading |
 | Grok Build (Cursor cloud agent, Grok 4.7) | Achyuth | Fixed those review findings, pinned the Amplify build to Node 22, and added auto-refresh, WhatsApp share, the coverage bar, claim log lines, handler tests, and the phone and accessibility pass |
 | Grok Build (Cursor cloud agent, Grok 4.7) | Achyuth | Tightened the Claude Code deny rules after Bugbot's review of PR #5: main pushes, force-push flags, SAM option order, Windows launchers, PowerShell, other `.env*` files, and subdirectory sessions |
@@ -79,7 +81,7 @@ All code was written for this hackathon. Libraries used are the usual ones (Reac
 
 ## What's next
 
-These are not in this build. They wait until the app is live on Amplify.
+These are not in this build.
 
 - Host login with Amazon Cognito instead of the secret host link.
 - A reminder to the host the day before, about items that are still open (EventBridge Scheduler + SNS).

@@ -6,11 +6,11 @@ The judges look for three AWS services on screen: **Amplify** (the site), **API 
 
 ## Before you hit record (do this 30 min ahead)
 
-- [ ] The live Amplify URL loads on both phones and on the laptop. The footer shows the AWS API URL, **not** "mock".
+- [ ] https://potluck-pledge.amplify.app loads on both phones and on the laptop. The footer shows the AWS API URL, **not** "mock". Never record on an address with `preview` in it.
 - [ ] A fresh demo event is ready to create (do not reuse a messy one). Event name: **"New Year's Eve on the terrace"**, date **2026-12-31**, host **Achyuth**.
 - [ ] Two guest phones (or two browser windows side by side, one normal and one incognito): **Priya** and **Rahul**.
-- [ ] AWS console tabs open in **ap-south-1**, logged in, zoomed to 125%:
-  1. Amplify → the app → the latest deployment (green "Deployed").
+- [ ] AWS console tabs open in **ap-southeast-2** (Sydney), logged in, zoomed to 125%:
+  1. Amplify → the app → the latest deployment (green "Succeeded").
   2. API Gateway → `potluck-pledge` HttpApi → Routes.
   3. Lambda → the `ApiFunction` → Code or Monitor tab. If S4 is done, CloudWatch Logs with the `"evt":"claim"` lines.
   4. DynamoDB → Tables → `potluck-pledge` → Explore items.
@@ -26,8 +26,8 @@ The judges look for three AWS services on screen: **Amplify** (the site), **API 
 | 2 | 0:20 to 0:50 | Laptop. Home page → create the event → host board. Add **Cake ×1**, **Paper plates ×2**, **Speaker ×1**. Point at the guest link and the host link. | "The host creates the event and lists what's needed, with quantities. They get two links: a guest link for the group, and a private host link. No sign-up for anyone." |
 | 3 | 0:50 to 1:20 | Phone A (Priya) opens the guest link and claims **Cake**. Cake moves to Covered. Then claims one **Paper plates**. | "Priya opens the link, types her name, and taps 'I'll bring this'. The cake is taken. Plates need two, so one spot is still open." |
 | 4 | 1:20 to 1:45 | Phone B (Rahul) taps **Try to claim** on Cake → red banner: "This item is already fully claimed." | "Rahul also wants to bring cake. The app refuses him, and not because the button was hidden. The server said no." |
-| 5 | 1:45 to 2:00 | Host board on the laptop (auto-refreshed if S1 is done). Still needed: Plates 1 of 2, Speaker. Covered: Cake, Priya. | "The host sees exactly what's covered and what's still missing." |
-| 6 | 2:00 to 2:35 | **AWS console.** (a) Amplify app, deployed from GitHub, 4 s. (b) API Gateway routes list, 4 s. (c) Lambda function (and the CloudWatch "refused" log line if S4 is done), 6 s. (d) DynamoDB `potluck-pledge` → Explore items → the Cake item row with `claimedCount = 1`, `quantity = 1`, and the claim row. Zoom in on it. | "The site is on Amplify. Every tap goes through API Gateway to one Lambda function. The claim is a DynamoDB transaction: add one to claimedCount **only if** claimedCount is below quantity, and save the claim row. If two people tap the last slot at the same moment, DynamoDB commits one and cancels the other. That's why Rahul got refused. It's all serverless and on-demand, in Mumbai." |
+| 5 | 1:45 to 2:00 | Host board on the laptop (it refreshes by itself within about 5 seconds). Still needed: Plates 1 of 2, Speaker. Covered: Cake, Priya. | "The host sees exactly what's covered and what's still missing." |
+| 6 | 2:00 to 2:35 | **AWS console.** (a) Amplify app, deployed from GitHub, 4 s. (b) API Gateway routes list, 4 s. (c) Lambda function (and the CloudWatch "refused" log line if S4 is done), 6 s. (d) DynamoDB `potluck-pledge` → Explore items → the Cake item row with `claimedCount = 1`, `quantity = 1`, and the claim row. Zoom in on it. | "The site is on Amplify. Every tap goes through API Gateway to one Lambda function. The claim is a DynamoDB transaction: add one to claimedCount **only if** claimedCount is below quantity, and save the claim row. If two people tap the last slot at the same moment, DynamoDB commits one and cancels the other. That's why Rahul got refused. It's all serverless and on-demand." |
 | 7 | 2:35 to 2:50 | Back to the phone, host board full screen. Repo URL and team names on a title card. | "Potluck Pledge: one link, no doubles. Next we'd add host login with Cognito and a reminder the day before. Thanks for watching." |
 
 ## Backup plan

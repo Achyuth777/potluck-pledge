@@ -6,7 +6,7 @@ It is for hosts of Christmas, New Year, Lohri, Pongal, office parties, and socie
 
 Built by a beginner team for WeMakeDevs Winter Hacks (AWS). One feature, done properly: a claim can never be taken twice.
 
-- **Live app:** _Amplify URL goes here once the site is deployed (task M6)._
+- **Live app:** https://potluck-pledge.amplify.app
 - **Demo video (under 3 minutes):** _YouTube link goes here (task D5)._
 - **Writeup:** [docs/WRITEUP.md](docs/WRITEUP.md)
 
@@ -76,14 +76,14 @@ sequenceDiagram
 
 | Service | What it does | Status |
 | --- | --- | --- |
-| Amplify Hosting | Puts the React site on a public URL | Yes. Build file is `amplify.yml` |
+| Amplify Hosting | Puts the React site on a public URL | Yes. Build and routing settings are in `amplify.jsonc` |
 | API Gateway HTTP API | Receives "create", "claim", and the other calls | Yes. Defined in `template.yaml` |
 | Lambda (Node.js 22) | Checks the rules and talks to the database | Yes. One function, `backend/src/handler.ts` |
 | DynamoDB on-demand | Stores events, items, and claims | Yes. Table name `potluck-pledge` |
 | Cognito | Host login, instead of the secret link | Not built. TODO in the handler and template |
 | EventBridge Scheduler + SNS | Email the host about items still open | Not built. TODO in the handler and template |
 
-Use one region for everything: **Asia Pacific (Mumbai), `ap-south-1`.**
+Use one region for everything: **Asia Pacific (Sydney), `ap-southeast-2`.** Our AWS account is limited to that region, so Mumbai was not available.
 
 The Lambda is not in a VPC. A Lambda inside a VPC needs a NAT Gateway to reach DynamoDB (unless you add a VPC endpoint), and a NAT Gateway is not free. Leave the function out of any VPC.
 
@@ -94,7 +94,8 @@ potluck-pledge/
   template.yaml                 SAM: HTTP API, Lambda, DynamoDB
   samconfig.toml.example        Answers for sam deploy --guided
   docker-compose.yml            DynamoDB Local
-  amplify.yml                   Amplify Hosting build
+  amplify.jsonc                 Amplify build and the fallback for shared links
+  amplify.yml                   Build file for the older Amplify Hosting console (not used by the live site)
   package.json                  Shortcuts: setup, dev, test, lint
   backend/
     src/handler.ts              Routes and input checks
@@ -196,7 +197,7 @@ Do this on the team's AWS account. Nothing in this repo deploys by itself, and t
 
 ### API: SAM
 
-From the repo root, in region Mumbai:
+From the repo root, in region Sydney (`ap-southeast-2`):
 
 ```bash
 sam build
@@ -210,7 +211,7 @@ Answer the prompts like this:
 | Prompt | Answer |
 | --- | --- |
 | Stack name | `potluck-pledge` |
-| AWS Region | `ap-south-1` |
+| AWS Region | `ap-southeast-2` |
 | Confirm changes before deploy | Y |
 | Allow SAM CLI IAM role creation | Y |
 | Disable rollback | N |
@@ -218,7 +219,7 @@ Answer the prompts like this:
 
 `sam deploy --guided` writes `samconfig.toml`. That file is gitignored on purpose, because it can record an account id. `samconfig.toml.example` shows the same choices without an account.
 
-When the deploy finishes, copy the `ApiUrl` output. It looks like `https://abc123.execute-api.ap-south-1.amazonaws.com`. No slash at the end.
+When the deploy finishes, copy the `ApiUrl` output. It looks like `https://abc123.execute-api.ap-southeast-2.amazonaws.com`. No slash at the end.
 
 The DynamoDB table is named `potluck-pledge`. Open that table in the console when you record the demo. Billing is on-demand. The stack does not create a NAT Gateway, an EC2 instance, or a provisioned database.
 
@@ -233,19 +234,15 @@ That deletes the table too.
 ### Website: Amplify Hosting
 
 1. Push the repo to GitHub. Make the repo public before you submit.
-2. In the Amplify console, region `ap-south-1`, choose **Create new app** → **Host web app** → GitHub → this repo.
-3. Build settings should pick up `amplify.yml`. If the console asks you to paste a build spec, use that file.
+2. In the Amplify console, region `ap-southeast-2`, create an app from GitHub → this repo, branch `main`.
+3. Set the build settings to match `amplify.jsonc`: install `npm ci --prefix frontend`, build `npm run build --prefix frontend`, output `frontend/dist`. The values in that file override the console.
 4. Under environment variables, set:
    - `VITE_API_MODE` = `http`
    - `VITE_API_URL` = the `ApiUrl` from SAM, with no trailing slash
 5. Deploy.
-6. Add a rewrite so guest and host links survive a refresh. In **Rewrites and redirects**:
+6. Open a guest link directly and refresh it. `spa_fallback` in `amplify.jsonc` makes `/e/...` and `/host/...` load the app instead of a 404.
 
-| Field | Value |
-| --- | --- |
-| Source address | `</^[^.]+$|\.(?!(css|gif|ico|jpg|js|png|txt|svg|woff|woff2|ttf|map|json|webp)$)([^.]+$)/>` |
-| Target address | `/index.html` |
-| Type | `200` (Rewrite) |
+Use the production address, https://potluck-pledge.amplify.app. Our preview deployment did not have the two variables, so it ran in mock mode and its events stayed in one browser.
 
 Vite bakes `VITE_*` values into the build. If you change them, choose **Redeploy this version** (or trigger a new build). Saving the variable alone does not update the site.
 
@@ -261,7 +258,7 @@ Up to four people. Everyone should be able to explain the claim rule.
 | --- | --- | --- |
 | 1. Frontend | Event page, claim buttons, host board, phone layout, Amplify deploy | A phone can open the Amplify link and claim an item |
 | 2. Backend | Lambda routes, DynamoDB, the conditional claim. A good fit for Achyuth | A claim is saved, a full item returns 409, release frees the spot |
-| 3. AWS and testing | The account, the budget alarm, SAM deploy, edge cases, this README | The stack is in `ap-south-1`, the alarm exists, `npm run check` passes |
+| 3. AWS and testing | The account, the budget alarm, SAM deploy, edge cases, this README | The stack is in `ap-southeast-2`, the alarm exists, `npm run check` passes |
 | 4. Demo and writeup | Script, screen recording, YouTube upload, writeup, submission form, links opened signed out | Video is under 3:00, public or unlisted, and shows Amplify, Lambda, and the DynamoDB table |
 
 With three people, merge roles 3 and 4. With two, one person takes frontend plus the demo, the other takes backend plus AWS.
@@ -275,7 +272,7 @@ A three-minute video can follow this shape: the group-chat problem (0:00), the h
 New AWS accounts get up to $200 in credits. Set an alarm anyway, and look at the bill once a day.
 
 1. Sign in as the account owner. Turn on MFA for the root user (account menu → **Security credentials**).
-2. Create every project resource in **ap-south-1**. The budget itself is account-wide. You will not find it by switching the region dropdown to Mumbai. Open **Billing and Cost Management → Budgets → Create budget**.
+2. Create every project resource in **ap-southeast-2**. The budget itself is account-wide. You will not find it by switching the region dropdown. Open **Billing and Cost Management → Budgets → Create budget**.
 3. Choose a monthly cost budget of **$5**. Add email alerts at **50%** and **100%**. Send them to the account owner.
 4. Stay on Lambda, API Gateway, on-demand DynamoDB, Amplify Hosting, and (only if you add it later) Cognito. Do not create an EC2 instance, a NAT Gateway, or a provisioned database.
 5. Do not put access keys in the repo. Lambda gets permission from its IAM role in `template.yaml`. `.env` and `samconfig.toml` are gitignored.
@@ -302,7 +299,7 @@ List these in the hackathon writeup, and add any other tool the team uses before
 - **Grok Build** — drafted the starting code: the SAM template, the Lambda and DynamoDB claim logic, the React screens, the tests, CI, and the first README.
 - **Cursor Bugbot** — reviewed the first pull request and flagged claim, release and delete races, stale reads, and local `.env` loading.
 - **Grok Build (Cursor cloud agent, Grok 4.7)** — fixed those findings and added the 5-second refresh, sharing, coverage summary, claim logs, the extra backend tests, and the Amplify Node 22 pin (PR #4). A later run tightened the Claude Code deny rules after Bugbot's review of PR #5.
-- **Claude Code (Claude Opus 5.5 and Sonnet 5.5)** — wrote the team plan (`AGENTS.md`, `TASKS.md`, `docs/DEMO.md`), checked the local setup and `sam build`, reviewed PR #4, and set the agent guardrails.
+- **Claude Code (Claude Opus 5.5 and Sonnet 5.5)** — wrote the team plan (`AGENTS.md`, `TASKS.md`, `docs/DEMO.md`), checked the local setup and `sam build`, reviewed PR #4, set the agent guardrails, tested the live API, fixed the 404 on shared links, and updated these docs. Achyuth ran every AWS deploy.
 
 Libraries are the normal ones (React, Vite, the AWS SDK, SAM, DynamoDB Local). The claim rule and the screens were written for this repo. No code was copied from an older project.
 
@@ -326,5 +323,5 @@ Libraries are the normal ones (React, Vite, the AWS SDK, SAM, DynamoDB Local). T
 | Browser says failed to fetch | `VITE_API_URL` has no trailing slash, and `curl <ApiUrl>/health` returns `{"ok":true}` |
 | Add item returns 401 | You are on the guest link. Open the host link |
 | Claim returns 409 | The item is full. That is the rule, not a bug |
-| Refresh on the Amplify site returns 404 | The SPA rewrite above is missing |
-| Guest link works here and not on your phone | The phone is on the mock site, or the API URL was not baked into the Amplify build |
+| Refresh on the Amplify site returns 404 | `spa_fallback` is missing from `amplify.jsonc` |
+| Guest link works here and not on your phone | The link has `preview` in its address (mock mode), or the API URL was not baked into the Amplify build |
