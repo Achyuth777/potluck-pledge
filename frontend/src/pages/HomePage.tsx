@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { errorMessage, getApi } from "../api";
-import { ErrorBanner, Shell } from "../components";
+import { ErrorBanner, focusCreateField, Shell } from "../components";
 import { FaqList } from "../landing/FaqList";
 import { HowItWorks } from "../landing/HowItWorks";
 import { OccasionMarquee } from "../landing/OccasionMarquee";
@@ -30,9 +30,7 @@ export function HomePage() {
   }
 
   function focusCreate() {
-    const input = document.getElementById("event-name");
-    input?.scrollIntoView({ behavior: "smooth", block: "center" });
-    if (input instanceof HTMLInputElement) input.focus();
+    focusCreateField();
   }
 
   return (

@@ -94,6 +94,7 @@ img, svg { max-width: 100%; }
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  max-width: 100%;
   min-height: 56px;
   padding: 6px 8px 6px 14px;
   background: rgba(255, 255, 255, 0.9);
@@ -107,7 +108,8 @@ img, svg { max-width: 100%; }
   display: flex;
   gap: 10px;
   align-items: center;
-  flex: 0 0 auto;
+  flex: 1 1 auto;
+  min-width: 0;
   min-height: 44px;
   padding: 4px 6px;
   color: var(--ink);
@@ -118,6 +120,8 @@ img, svg { max-width: 100%; }
 }
 
 .brand span {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -127,6 +131,7 @@ img, svg { max-width: 100%; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex: 0 0 auto;
   min-height: 44px;
   padding: 10px 16px;
   border: 0;
@@ -211,6 +216,11 @@ h2 { font-size: clamp(1.45rem, 3vw, 2rem); }
 }
 
 .hero .lede { margin: 14px auto 0; }
+
+#create,
+#event-name {
+  scroll-margin-top: 96px;
+}
 
 .orbit-stage {
   --radius: 268px;
@@ -559,7 +569,11 @@ h2 { font-size: clamp(1.45rem, 3vw, 2rem); }
 
 .faq-list { display: grid; gap: 10px; }
 
-.faq-item { border-radius: 20px; overflow: hidden; }
+.faq-item { border-radius: 20px; overflow: visible; }
+
+.faq-item button:focus-visible {
+  outline-offset: -3px;
+}
 
 .faq-item h3 { font-size: 1rem; }
 
@@ -850,6 +864,17 @@ button:disabled { opacity: 0.65; cursor: wait; }
   outline-offset: 2px;
 }
 
+@media (max-width: 759px) {
+  .orbit-stage {
+    --radius: min(180px, 32vw);
+    height: 300px;
+  }
+  .orbit-card {
+    width: 104px;
+    margin: -54px 0 0 -52px;
+  }
+}
+
 @media (max-width: 480px) {
   .nav-cta { padding: 10px 12px; font-size: 0.92rem; }
   .brand { font-size: 1rem; }
@@ -908,4 +933,15 @@ button:disabled { opacity: 0.65; cursor: wait; }
     border-radius: 14px;
   }
   .orbit-fallback em { font-style: normal; font-size: 0.75rem; font-weight: 700; color: var(--accent-dark); }
+  .marquee-section { overflow: visible; }
+  .marquee-track {
+    width: auto;
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 0 16px;
+    text-align: center;
+    white-space: normal;
+  }
+  .marquee-track span:last-child { display: none; }
 }

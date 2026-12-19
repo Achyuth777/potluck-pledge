@@ -40,11 +40,19 @@ export function CoverageSummary({ items }: { items: Item[] }) {
   );
 }
 
+export function focusCreateField() {
+  const input = document.getElementById("event-name");
+  if (!(input instanceof HTMLInputElement)) return;
+  const reduceMotion =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  input.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+  input.focus({ preventScroll: true });
+}
+
 export function Shell({ children, home = false }: { children: ReactNode; home?: boolean }) {
   function jumpToCreate() {
-    const input = document.getElementById("event-name");
-    input?.scrollIntoView({ behavior: "smooth", block: "center" });
-    if (input instanceof HTMLInputElement) input.focus();
+    focusCreateField();
   }
 
   return (
