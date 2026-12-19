@@ -301,7 +301,7 @@ List these in the hackathon writeup, and add any other tool the team uses before
 
 - **Grok Build** — drafted the starting code: the SAM template, the Lambda and DynamoDB claim logic, the React screens, the tests, CI, and the first README.
 - **Cursor Bugbot** — reviewed the first pull request and flagged claim, release and delete races, stale reads, and local `.env` loading.
-- **Grok Build (Cursor cloud agent, Grok 4.7)** — fixed those findings and added the 5-second refresh, sharing, coverage summary, claim logs, the extra backend tests, and the Amplify Node 22 pin (PR #4).
+- **Grok Build (Cursor cloud agent, Grok 4.7)** — fixed those findings and added the 5-second refresh, sharing, coverage summary, claim logs, the extra backend tests, and the Amplify Node 22 pin (PR #4). A later run tightened the Claude Code deny rules after Bugbot's review of PR #5.
 - **Claude Code (Claude Opus 5.5 and Sonnet 5.5)** — wrote the team plan (`AGENTS.md`, `TASKS.md`, `docs/DEMO.md`), checked the local setup and `sam build`, reviewed PR #4, and set the agent guardrails.
 
 Libraries are the normal ones (React, Vite, the AWS SDK, SAM, DynamoDB Local). The claim rule and the screens were written for this repo. No code was copied from an older project.
