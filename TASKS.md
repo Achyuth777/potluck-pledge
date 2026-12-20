@@ -77,7 +77,7 @@ Pick one at most. Each must end deployed and in the video, or not be started.
 
 | ID | Goal | Owner | Branch | Size | Acceptance criteria | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| D1 | Running AI-tools list | DW | `cursor/potluck-repo-tasks-7dda` | S | `docs/WRITEUP.md` "AI tools used" lists every tool anyone used (Grok Build for the starter, Claude Code, Cursor, …) with what it did. Everyone confirms on Sat evening. Kept current until submission. | doing. List is in the writeup. Still missing: the tool that made the dish photos |
+| D1 | Running AI-tools list | DW | `cursor/potluck-repo-tasks-7dda` | S | `docs/WRITEUP.md` "AI tools used" lists every tool anyone used (Grok Build for the starter, Claude Code, Cursor, …) with what it did. Everyone confirms on Sat evening. Kept current until submission. | doing. List is in the writeup. Photo tool (Grok) added 20 Dec; teammates still to confirm nothing else is missing |
 | D2 | Demo rehearsal + take 1 | DW | `feat/d2-demo-take1` | M | Follow `docs/DEMO.md` against the live Amplify URL with seeded data. Take 1 recorded by Sat 9 PM IST. Timed ≤ 2:50. Amplify, API Gateway/Lambda and the DynamoDB table each on screen ≥ 5 s. | todo |
 | D3 | Writeup draft | DW | `cursor/potluck-repo-tasks-7dda` | S | Every section of `docs/WRITEUP.md` filled, with no placeholders except the links. | doing. Live link filled; video link and team names still to confirm |
 | D4 | README updated for judges | DW + INF | `feat/d4-readme-live` | S | Top of the README: live Amplify link, a 1-line pitch, 2 phone screenshots, "How a claim stays single". Stale "starter" wording removed. | doing. Live link in; 2 phone screenshots still needed |
