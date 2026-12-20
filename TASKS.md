@@ -51,6 +51,8 @@ Rules that gate this board (full list in `AGENTS.md`):
 | S5 | Handler edge-case tests | BE | `cursor/potluck-repo-tasks-7dda` | S | Backend tests for: bad JSON → 400, quantity 0 or 51 → 400, unknown route → 404, deleting an item removes its claims, releasing twice → 404. `npm run check` green. | done (PR #4, tested) |
 | S6 | Phone and accessibility pass | FE | `cursor/potluck-repo-tasks-7dda` | S | Every page checked at 375 px with no horizontal scroll. Buttons ≥ 44 px tall. Lighthouse accessibility ≥ 90 on the home, host and guest pages (Amplify URL). Error banners read out (`role="alert"` already in place; check focus). | done in code (PR #4). After the redesign, local Lighthouse accessibility is 100 on all three pages. Live site still to do |
 | S7 | Redesign: landing page, dark theme, dish photos | FE | `feat/ui-sherbet-redesign` | L | Home, host and guest pages match. No change to the backend, API or routes. No sideways scroll at 375 px. Reduced motion respected. `npm run check` green. | done Sun Dec 20 (PR #11, live). Create and claim on a real phone with the new design still to check in D7 |
+| S8 | Board tools: starter menus, categories, filters, group status, QR code, calendar | FE | `feat/inner-app-upgrades` | M | Existing API only, no backend change. The status text and QR code never include the host link. No sideways scroll at 375 px. `npm run check` green. | done Sun Dec 20 (PR #12, live). QR scan and calendar file on a real phone still to check in D7 |
+| S9 | Audit fixes: double taps, lazy photos, Tab in the QR dialog | FE | `fix/audit-polish` | S | Two quick taps on create, add, claim or release send one request, with tests. Tab stays inside the open QR dialog. | done Sun Dec 20 (PR #13, live) |
 
 ---
 
