@@ -10,11 +10,11 @@ export type Kind = (typeof kinds)[number];
 const kindWords: [Kind, string][] = [
   [
     "Mains",
-    "biryanis?|pizzas?|pastas?|salads?|rice|pulao|dals?|rotis?|naans?|parathas?|curry|curries|paneer|chole|rajma|sabzi|noodles?|maggi|burgers?|idlis?|dosas?|sambar|poha|upma|khichdi|soups?|lasagnas?|tacos?|burritos?|chicken|mutton|fish|eggs?|omelettes?|pav bhaji|bhature|puris?|raita|koftas?|masala|korma|thali|bread|fruits?|turkey|chutney|pickle|saag",
+    "biryanis?|pizzas?|pastas?|salads?|rice|pulao|dals?|rotis?|naans?|parathas?|curry|curries|paneer|chole|rajma|sabzi|noodles?|maggi|ramen|chowmein|burgers?|idlis?|dosas?|sambar|poha|upma|khichdi|soups?|lasagnas?|tacos?|burritos?|chicken|mutton|fish|eggs?|omelettes?|pav bhaji|bhature|puris?|raita|koftas?|masala|korma|thali|bread|fruits?|turkey|chutney|pickle|saag",
   ],
   [
     "Snacks",
-    "samosas?|momos?|chips|nachos|popcorn|pakoras?|pakodas?|rolls?|sandwich|sandwiches|fries|cutlets?|tikkas?|kebabs?|kababs?|chaat|pani puris?|golgappas?|bhel puri|namkeen|nuts|peanuts|corn|dhokla|vadas?|vada pav|nuggets|wings|dips?|hummus|crackers|murukku|makhana|snacks?",
+    "samosas?|momos?|chips|crisps?|nachos|popcorn|pakoras?|pakodas?|rolls?|sandwich|sandwiches|fries|cutlets?|tikkas?|kebabs?|kababs?|chaat|pani puris?|golgappas?|bhel puri|namkeen|nuts|peanuts|corn|dhokla|vadas?|vada pav|nuggets|wings|dips?|hummus|crackers|murukku|makhana|snacks?",
   ],
   [
     "Desserts",
@@ -22,11 +22,11 @@ const kindWords: [Kind, string][] = [
   ],
   [
     "Drinks",
-    "chai|tea|coffee|juices?|lassi|cola|coke|pepsi|sodas?|water|lemonade|nimbu pani|jaljeera|milkshakes?|shakes?|smoothies?|mocktails?|wine|beers?|sharbat|buttermilk|chaas|thandai|punch|hot chocolate|drinks?",
+    "chai|tea|coffee|espresso|latte|juices?|lassi|cola|coke|pepsi|sodas?|water|lemonade|nimbu pani|jaljeera|milkshakes?|shakes?|smoothies?|mocktails?|wine|beers?|sharbat|buttermilk|chaas|thandai|punch|hot chocolate|drinks?",
   ],
   [
     "Supplies",
-    "plates?|bowls|cups?|glass|glasses|spoons?|forks?|knife|knives|cutlery|napkins?|tissues?|chairs?|tables?|tablecloths?|speakers?|lights?|lamps?|candles?|diyas?|decorations?|balloons?|games?|cards?|ice box|cooler|mats?|bags?|foil|cutter|stand|trays?|projector|banner|gifts?",
+    "plates?|bowls|cups?|glass|glasses|spoons?|forks?|knife|knives|cutlery|utensils?|napkins?|tissues?|chairs?|tables?|tablecloths?|speakers?|lights?|lamps?|candles?|diyas?|decorations?|balloons?|games?|cards?|ice box|cooler|mats?|bags?|foil|cutter|stand|trays?|projector|banner|gifts?",
   ],
 ];
 
@@ -40,6 +40,16 @@ const photoWords: [DishName, string][] = [
   ["salad", "salads?"],
   ["pasta", "pastas?"],
   ["brownies", "brownies?"],
+  // Paneer also answers to "masala", so it goes last. The word nearest the end of a name wins.
+  ["noodles", "noodles?|maggi|ramen|chowmein"],
+  ["chai", "chai|tea"],
+  ["coffee", "coffee|espresso|latte|filter"],
+  ["idli", "idlis?|dosas?|sambar|vadas?"],
+  ["chips", "chips?|nachos?|crisps?|snacks?"],
+  ["drinks", "drinks?|cola|sodas?|juices?|coke|pepsi|cooler"],
+  ["plates", "plates?|cups?|napkins?|tissues?|cutlery|utensils?"],
+  ["speaker", "speakers?|music|bluetooth|aux"],
+  ["paneer", "paneer|curry|curries|masala|tikkas?|butter"],
 ];
 
 type Match<T> = { value: T; start: number; end: number };
@@ -72,9 +82,8 @@ export function itemKind(item: Pick<Item, "name" | "category">): Kind {
   return lastMatch(mainPart(item.name), kindWords)?.value ?? fallback[item.category];
 }
 
-/** One of the nine studio photos, when the item is that dish. */
-export function itemPhoto(item: Pick<Item, "name" | "category">): DishName | undefined {
-  if (itemKind(item) === "Supplies") return undefined;
+/** A studio photo, when the last thing the name mentions has one. */
+export function itemPhoto(item: Pick<Item, "name">): DishName | undefined {
   const name = mainPart(item.name);
   const photo = lastMatch(name, photoWords);
   const thing = lastMatch(name, kindWords);

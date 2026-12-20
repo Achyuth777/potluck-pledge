@@ -73,7 +73,7 @@ frontend/
   src/lib/ics.ts            Calendar file (RFC 5545)
   src/springs.ts            The shared spring and scroll-reveal settings for motion
   src/styles.css            All styles. The dark theme colors are variables on :root
-  public/dishes/            Nine dish photos (WebP), used as /dishes/<name>.webp
+  public/dishes/            Eighteen item photos (WebP), used as /dishes/<name>.webp
   src/storage.ts            Guest name + release tokens in localStorage
   src/smoke.test.tsx        End-to-end flow on the mock API
   src/home.test.tsx         Home page sections
