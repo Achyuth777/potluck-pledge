@@ -317,7 +317,7 @@ List these in the hackathon writeup, and add any other tool the team uses before
 - **Cursor Bugbot** — reviewed the first pull request and flagged claim, release and delete races, stale reads, and local `.env` loading.
 - **Grok Build (Cursor cloud agent, Grok 4.7)** — fixed those findings and added the 5-second refresh, sharing, coverage summary, claim logs, the extra backend tests, and the Amplify Node 22 pin (PR #4). A later run tightened the Claude Code deny rules after Bugbot's review of PR #5.
 - **Claude Code (Claude Opus 5.5 and Sonnet 5.5)** — wrote the team plan (`AGENTS.md`, `TASKS.md`, `docs/DEMO.md`), checked the local setup and `sam build`, reviewed PR #4, set the agent guardrails, tested the live API, fixed the 404 on shared links, built the redesign (PR #11) and the board tools (PR #12 and #13), and updated these docs. Achyuth ran every AWS deploy.
-- **TODO(name the tool that made the dish photos)** — made the eighteen photos in `frontend/public/dishes`.
+- **Grok** — made the eighteen photos in `frontend/public/dishes`.
 
 Libraries are the normal ones (React, Vite, motion, qrcode.react, the AWS SDK, SAM, DynamoDB Local). The claim rule and the screens were written for this repo. No code was copied from an older project.
 
