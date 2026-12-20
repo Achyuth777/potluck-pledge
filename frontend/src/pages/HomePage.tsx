@@ -11,6 +11,7 @@ import { PhoneShowcase } from "../components/PhoneShowcase";
 import { OccasionDeck } from "../components/OccasionDeck";
 import { PhoneTriptych } from "../components/PhoneTriptych";
 import { StatBar } from "../components/StatBar";
+import { templates } from "../menu";
 
 export function HomePage() {
   const navigate = useNavigate();
@@ -41,6 +42,19 @@ export function HomePage() {
         <form id="create" className="panel create" onSubmit={onSubmit}>
           <h2>Create a potluck</h2>
           {error ? <ErrorBanner message={error} /> : null}
+          <div className="pills" role="group" aria-label="Start from a template">
+            {templates.map((template) => (
+              <Button
+                key={template.name}
+                type="button"
+                className="pill"
+                aria-pressed={name === template.name}
+                onClick={() => setName(template.name)}
+              >
+                {template.name}
+              </Button>
+            ))}
+          </div>
           <label>
             Event name
             <input

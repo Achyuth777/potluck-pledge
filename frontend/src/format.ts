@@ -1,16 +1,3 @@
-import type { Category } from "./types";
-
-const labels: Record<Category, string> = {
-  dish: "Dish",
-  snack: "Snack",
-  supply: "Supply",
-  other: "Other",
-};
-
-export function categoryLabel(category: Category): string {
-  return labels[category];
-}
-
 export function formatEventDate(isoDate: string): string {
   const [year, month, day] = isoDate.split("-").map(Number);
   if (!year || !month || !day) return isoDate;
