@@ -78,9 +78,8 @@ h3 { font-size: 1.25rem; }
 .skip:focus { top: 12px; }
 
 .topbar {
-  position: sticky;
+  position: relative;
   z-index: 4;
-  top: 12px;
   display: flex;
   align-items: center;
   align-self: center;
@@ -96,7 +95,7 @@ h3 { font-size: 1.25rem; }
   color: #fff;
 }
 
-.page:not(.home) .topbar { position: static; padding-right: 18px; }
+.page:not(.home) .topbar { padding-right: 18px; }
 
 .brand {
   display: flex;
@@ -447,7 +446,7 @@ button:disabled { opacity: 0.65; cursor: wait; }
 }
 
 .create {
-  scroll-margin-top: 84px;
+  scroll-margin-top: 16px;
   border-color: var(--rim);
   border-radius: 30px;
   background: linear-gradient(rgb(52 31 18 / 0.96), rgb(24 15 10 / 0.97));
