@@ -12,7 +12,7 @@ Hackathon: WeMakeDevs Winter Hacks (AWS). Deadline **Sun Dec 20, 2026, 23:59 IST
 
 | Layer | What | Where |
 | --- | --- | --- |
-| Frontend | React 19 + Vite 6 + TypeScript, React Router 7 | `frontend/` |
+| Frontend | React 19 + Vite 6 + TypeScript, React Router 7, `motion` for animation | `frontend/` |
 | API | One Lambda (Node.js 22, TypeScript, bundled by esbuild through SAM) behind an API Gateway HTTP API | `backend/src/handler.ts` |
 | Data | DynamoDB, one table `potluck-pledge`, on-demand, `pk`/`sk` single-table design | `backend/src/store.ts` |
 | Infra | AWS SAM | `template.yaml` |
@@ -65,9 +65,20 @@ frontend/
   src/api.ts                PotluckApi interface, http client, picks mock vs http by VITE_API_MODE
   src/mockApi.ts            In-browser API with the same rules (dev and tests only)
   src/pages/                HomePage (create), HostPage (board + add/remove), GuestPage (claim/release)
-  src/components.tsx        Shell, ItemSections (Still needed / Covered)
+  src/components.tsx        Shell, CoverageSummary, Fill (progress bar), ErrorBanner
+  src/components/           Home page sections, ItemBoard (filters, Still needed / Covered), QuickFill, QrDialog,
+                            GuestStrip, LiveBadge, CalendarButton, Button, DishTile, DishThumb
+  src/menu.ts               Starter menus, and an item's category and photo from its name (display only, never sent)
+  src/guests.ts             Who brings what, coverage counts, group status text. Must never include the host link
+  src/lib/ics.ts            Calendar file (RFC 5545)
+  src/springs.ts            The shared spring and scroll-reveal settings for motion
+  src/styles.css            All styles. The dark theme colors are variables on :root
+  public/dishes/            Nine dish photos (WebP), used as /dishes/<name>.webp
   src/storage.ts            Guest name + release tokens in localStorage
   src/smoke.test.tsx        End-to-end flow on the mock API
+  src/home.test.tsx         Home page sections
+  src/inner.test.tsx        Templates, filters, share tools, calendar button
+  src/doubleTap.test.tsx    Two quick taps send one request
 docs/                       DEMO.md (video script), WRITEUP.md (submission text)
 TASKS.md                    The board. Update status there when you start or finish a task
 ```
@@ -81,6 +92,7 @@ API routes (all in `handler.ts`, all declared in `template.yaml`; add a route in
 - TypeScript strict. No `any`. Validate every request field in `handler.ts` with the existing `requiredText` / `requiredQuantity` style helpers.
 - All DynamoDB calls live in `store.ts`. Anything that must stay consistent (counts, claims) uses a condition expression or `TransactWriteCommand`. Never read-then-write for a rule.
 - Errors: throw `ApiError(status, CODE, "Plain sentence for a guest.")`. Messages are short, plain English, no jargon.
+- Buttons that save: set a `useRef` lock before the `await` and clear it in `finally`. `disabled` alone is too late for a double tap.
 - Frontend: function components, hooks, no state library. Keep `mockApi.ts` behaviour in step with the Lambda when you change a rule.
 - If you change an API shape, update `backend/src/types.ts`, `frontend/src/types.ts`, `api.ts`, and `mockApi.ts` together.
 - CSS lives in `frontend/src/styles.css`. Phone first. Check at 375 px wide.
