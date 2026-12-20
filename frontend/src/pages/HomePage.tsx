@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { errorMessage, getApi } from "../api";
 import { ErrorBanner, Shell } from "../components";
@@ -20,9 +20,13 @@ export function HomePage() {
   const [hostName, setHostName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const busy = useRef(false);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
+    // A second tap can land before the button turns off, and would create two potlucks.
+    if (busy.current) return;
+    busy.current = true;
     setPending(true);
     setError(null);
     try {
@@ -33,6 +37,8 @@ export function HomePage() {
     } catch (err) {
       setError(errorMessage(err));
       setPending(false);
+    } finally {
+      busy.current = false;
     }
   }
 

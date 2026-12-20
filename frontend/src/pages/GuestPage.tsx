@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { errorMessage, getApi } from "../api";
 import { CoverageSummary, ErrorBanner, Shell } from "../components";
@@ -26,6 +26,8 @@ export function GuestPage() {
   const [error, setError] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, Note>>({});
   const [pendingIds, setPendingIds] = useState<Record<string, number>>({});
+  // Items with a request under way. A second tap can land before the button turns off.
+  const busyIds = useRef(new Set<string>());
 
   useEffect(() => {
     setNotes({});
@@ -53,6 +55,8 @@ export function GuestPage() {
       setError("Enter your name first.");
       return;
     }
+    if (busyIds.current.has(item.id)) return;
+    busyIds.current.add(item.id);
     markPending(item.id, 1);
     setError(null);
     showNote(item.id);
@@ -77,12 +81,14 @@ export function GuestPage() {
       if (saved) setError("Your claim was saved, but the list could not refresh.");
     } finally {
       markPending(item.id, -1);
+      busyIds.current.delete(item.id);
     }
   }
 
   async function onRelease(item: Item, claimId: string) {
     const releaseToken = tokens[claimId];
-    if (!releaseToken) return;
+    if (!releaseToken || busyIds.current.has(item.id)) return;
+    busyIds.current.add(item.id);
     markPending(item.id, 1);
     setError(null);
     showNote(item.id);
@@ -97,14 +103,14 @@ export function GuestPage() {
     } catch (err) {
       setError(errorMessage(err));
     }
-    if (saved) {
-      try {
-        await reload();
-      } catch {
-        setError("Your claim was released, but the list could not refresh.");
-      }
+    try {
+      if (saved) await reload();
+    } catch {
+      setError("Your claim was released, but the list could not refresh.");
+    } finally {
+      markPending(item.id, -1);
+      busyIds.current.delete(item.id);
     }
-    markPending(item.id, -1);
   }
 
   if (loadError) {

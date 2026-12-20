@@ -32,6 +32,7 @@ export function HostPage() {
   const [quantity, setQuantity] = useState(1);
   const [category, setCategory] = useState<Category>("dish");
   const [pending, setPending] = useState(false);
+  const addBusy = useRef(false);
   const [copied, setCopied] = useState("");
   const [copyFailed, setCopyFailed] = useState(false);
   const [filling, setFilling] = useState<FillProgress | null>(null);
@@ -78,6 +79,8 @@ export function HostPage() {
 
   async function onAdd(formEvent: FormEvent) {
     formEvent.preventDefault();
+    if (addBusy.current) return;
+    addBusy.current = true;
     setPending(true);
     setFormError(null);
     let saved = false;
@@ -90,14 +93,14 @@ export function HostPage() {
     } catch (err) {
       setFormError(errorMessage(err));
     }
-    if (saved) {
-      try {
-        await reload();
-      } catch {
-        setFormError("The item was added, but the list could not refresh.");
-      }
+    try {
+      if (saved) await reload();
+    } catch {
+      setFormError("The item was added, but the list could not refresh.");
+    } finally {
+      setPending(false);
+      addBusy.current = false;
     }
-    setPending(false);
   }
 
   async function onRemove(item: Item) {
