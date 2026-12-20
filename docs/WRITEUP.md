@@ -23,11 +23,12 @@ Winter is potluck season: Christmas, New Year, Lohri, Pongal, office parties, ho
 2. The host gets a guest link to share and a private host link. Copy, WhatsApp, and the browser share sheet (where the phone supports it) all use that guest link.
 3. Guests type a name and claim an item. They can release their own claim from the same phone.
 4. A full item cannot be claimed again, even if two phones tap at the same moment. The loser gets "This item is already fully claimed."
-5. The host board shows **X of Y spots covered**, then splits the list into **Still needed** and **Covered**. The board and the guest page refresh on their own while the tab is open.
+5. The host board and the guest page show **X of Y spots covered**, then split the list into **Still needed** and **Covered**. Both refresh on their own every 5 seconds while the tab is open.
 
 ## How we built it
 
 - **Frontend:** React 19 + Vite + TypeScript, phone-first, no login. The default local mode is a mock API in the browser so the screens can be built without an AWS account.
+- **Design:** a dark, warm theme on every page. The home page has the create form, a walkthrough of create, share and claim, and answers to common questions. The people, potlucks and counts inside its phone pictures are samples, not real users. Animation uses the `motion` library and stops when the phone asks for reduced motion. In local Lighthouse runs, the home, host and guest pages each scored 100 for accessibility.
 - **API:** one Node.js 22 Lambda (TypeScript, bundled with esbuild) behind an API Gateway HTTP API, defined in AWS SAM (`template.yaml`).
 - **Data:** a single DynamoDB table (`pk` = event, `sk` = META / ITEM# / CLAIM#), on-demand.
 - **The core rule:** a claim is a `TransactWriteItems` with two writes: increment `claimedCount` only if `claimedCount < quantity`, and put the claim row. DynamoDB commits both or neither, so the last slot cannot be taken twice. A test fires two claims at once for the last slot and expects exactly one `201` and one `409`. Eight claims at once still produce one winner and no `500`.
@@ -67,17 +68,18 @@ The button can hide a full item, and two phones can still tap together. The rule
 
 ## AI tools used
 
-Kept current through 19 Dec 2026. Teammates add a row if they use another tool before submission.
+Kept current through 20 Dec 2026. Teammates add a row if they use another tool before submission.
 
 | Tool | Who | What it did |
 | --- | --- | --- |
 | Grok Build | Achyuth | Drafted the starter: SAM template, Lambda and DynamoDB claim logic, React screens, tests, CI, and the README |
-| Claude Code (Claude Opus 5.5, then Sonnet 5.5) | Achyuth | Read the repo and wrote the team plan: `AGENTS.md`, `TASKS.md`, `docs/DEMO.md`, and the first writeup skeleton. Later checked the local setup and `sam build`, reviewed PR #4 (no changes needed), added the agent deny rules in `.claude/settings.json`, and rewrote the README top. Guided the AWS deploy (Achyuth ran every command), tested the live API, fixed the 404 on shared links, and updated the docs |
+| Claude Code (Claude Opus 5.5, then Sonnet 5.5) | Achyuth | Read the repo and wrote the team plan: `AGENTS.md`, `TASKS.md`, `docs/DEMO.md`, and the first writeup skeleton. Later checked the local setup and `sam build`, reviewed PR #4 (no changes needed), added the agent deny rules in `.claude/settings.json`, and rewrote the README top. Guided the AWS deploy (Achyuth ran every command), tested the live API, fixed the 404 on shared links, and updated the docs. Built the redesign in PR #11 (home page, dark theme, animation, home page tests) from Achyuth's briefs and reference screenshots |
+| TODO(name the tool that made the dish photos) | Achyuth | Made the nine dish photos in `frontend/public/dishes` |
 | Cursor Bugbot | Achyuth | Reviewed the starter pull request and flagged claim/release conflicts, stale reads, item-delete races, guest pending state, and local `.env` loading |
 | Grok Build (Cursor cloud agent, Grok 4.7) | Achyuth | Fixed those review findings, pinned the Amplify build to Node 22, and added auto-refresh, WhatsApp share, the coverage bar, claim log lines, handler tests, and the phone and accessibility pass |
 | Grok Build (Cursor cloud agent, Grok 4.7) | Achyuth | Tightened the Claude Code deny rules after Bugbot's review of PR #5: main pushes, force-push flags, SAM option order, Windows launchers, PowerShell, other `.env*` files, and subdirectory sessions |
 
-All code was written for this hackathon. Libraries used are the usual ones (React, Vite, AWS SDK v3, SAM, DynamoDB Local). No code was copied from older projects.
+All code was written for this hackathon. Libraries used are the usual ones (React, Vite, motion, AWS SDK v3, SAM, DynamoDB Local). No code was copied from older projects.
 
 ## What's next
 

@@ -12,7 +12,7 @@ Hackathon: WeMakeDevs Winter Hacks (AWS). Deadline **Sun Dec 20, 2026, 23:59 IST
 
 | Layer | What | Where |
 | --- | --- | --- |
-| Frontend | React 19 + Vite 6 + TypeScript, React Router 7 | `frontend/` |
+| Frontend | React 19 + Vite 6 + TypeScript, React Router 7, `motion` for animation | `frontend/` |
 | API | One Lambda (Node.js 22, TypeScript, bundled by esbuild through SAM) behind an API Gateway HTTP API | `backend/src/handler.ts` |
 | Data | DynamoDB, one table `potluck-pledge`, on-demand, `pk`/`sk` single-table design | `backend/src/store.ts` |
 | Infra | AWS SAM | `template.yaml` |
@@ -65,9 +65,14 @@ frontend/
   src/api.ts                PotluckApi interface, http client, picks mock vs http by VITE_API_MODE
   src/mockApi.ts            In-browser API with the same rules (dev and tests only)
   src/pages/                HomePage (create), HostPage (board + add/remove), GuestPage (claim/release)
-  src/components.tsx        Shell, ItemSections (Still needed / Covered)
+  src/components.tsx        Shell, CoverageSummary, ItemSections (Still needed / Covered)
+  src/components/           Home page sections, Button, Marquee, DishTile
+  src/springs.ts            The shared spring and scroll-reveal settings for motion
+  src/styles.css            All styles. The dark theme colors are variables on :root
+  public/dishes/            Nine dish photos (WebP), used as /dishes/<name>.webp
   src/storage.ts            Guest name + release tokens in localStorage
   src/smoke.test.tsx        End-to-end flow on the mock API
+  src/home.test.tsx         Home page sections
 docs/                       DEMO.md (video script), WRITEUP.md (submission text)
 TASKS.md                    The board. Update status there when you start or finish a task
 ```

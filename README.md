@@ -22,10 +22,11 @@ Login and reminder emails are not built. They are listed under Stretch below.
 - A guest can release their own claim.
 - The host board splits **Still needed** and **Covered**.
 - The host board and the guest page refresh on their own every 5 seconds, so a claim on one phone appears on the other.
-- The host board shows "N of M spots covered" with a progress bar.
+- The host board and the guest page show "N of M spots covered" with a progress bar.
+- The home page has the create form, a short walkthrough, and answers to common questions.
 - The host can share the guest link to WhatsApp (or the phone's share sheet) in one tap, or copy it.
 - The API logs one line per claim result (accepted or refused, with ids only, never names or tokens) so the refusal is visible in CloudWatch.
-- The pages fit a phone screen.
+- The pages fit a phone screen, and animation stops when the phone asks for reduced motion.
 
 There is no account login in this version. The host link is the secret. Anyone with that link can edit the list. Guests only need the public link.
 
@@ -103,9 +104,12 @@ potluck-pledge/
     src/local.ts                Local API server on port 3001
     test/claims.test.ts         Claim rules, including two claims at once
   frontend/
-    src/pages/                  Create, host board, guest page
+    src/pages/                  Home (create), host board, guest page
+    src/components/             Home page sections, buttons, dish photo tiles
+    public/dishes/              The nine dish photos
     src/mockApi.ts              Browser API used when AWS is not running
     src/smoke.test.tsx          Create, claim, refused claim, host board
+    src/home.test.tsx           Home page sections
   .github/workflows/ci.yml      Lint, typecheck, and tests
 ```
 
@@ -188,6 +192,7 @@ That runs lint, typecheck, and tests in `backend/` and `frontend/`.
 
 - `backend/test/claims.test.ts` needs DynamoDB Local on port 8000 (`docker compose up -d`). It refuses to run if the endpoint looks like real AWS. One test sends two claims for the last slot at the same time and expects a single `201` and a single `409`.
 - `frontend/src/smoke.test.tsx` uses the mock API. It creates an event, claims the only cake, shows the refused second claim, and checks the host board.
+- `frontend/src/home.test.tsx` checks the home page.
 
 GitHub Actions (`.github/workflows/ci.yml`) runs the same checks. The backend job starts DynamoDB Local itself.
 
@@ -299,9 +304,10 @@ List these in the hackathon writeup, and add any other tool the team uses before
 - **Grok Build** — drafted the starting code: the SAM template, the Lambda and DynamoDB claim logic, the React screens, the tests, CI, and the first README.
 - **Cursor Bugbot** — reviewed the first pull request and flagged claim, release and delete races, stale reads, and local `.env` loading.
 - **Grok Build (Cursor cloud agent, Grok 4.7)** — fixed those findings and added the 5-second refresh, sharing, coverage summary, claim logs, the extra backend tests, and the Amplify Node 22 pin (PR #4). A later run tightened the Claude Code deny rules after Bugbot's review of PR #5.
-- **Claude Code (Claude Opus 5.5 and Sonnet 5.5)** — wrote the team plan (`AGENTS.md`, `TASKS.md`, `docs/DEMO.md`), checked the local setup and `sam build`, reviewed PR #4, set the agent guardrails, tested the live API, fixed the 404 on shared links, and updated these docs. Achyuth ran every AWS deploy.
+- **Claude Code (Claude Opus 5.5 and Sonnet 5.5)** — wrote the team plan (`AGENTS.md`, `TASKS.md`, `docs/DEMO.md`), checked the local setup and `sam build`, reviewed PR #4, set the agent guardrails, tested the live API, fixed the 404 on shared links, built the redesign (PR #11), and updated these docs. Achyuth ran every AWS deploy.
+- **TODO(name the tool that made the dish photos)** — made the nine photos in `frontend/public/dishes`.
 
-Libraries are the normal ones (React, Vite, the AWS SDK, SAM, DynamoDB Local). The claim rule and the screens were written for this repo. No code was copied from an older project.
+Libraries are the normal ones (React, Vite, motion, the AWS SDK, SAM, DynamoDB Local). The claim rule and the screens were written for this repo. No code was copied from an older project.
 
 ## Learn more
 
