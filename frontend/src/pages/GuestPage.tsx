@@ -1,8 +1,12 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { errorMessage, getApi } from "../api";
-import { CoverageSummary, ErrorBanner, ItemSections, Shell } from "../components";
+import { CoverageSummary, ErrorBanner, Shell } from "../components";
 import { Button } from "../components/Button";
+import { CalendarButton } from "../components/CalendarButton";
+import { GuestStrip } from "../components/GuestStrip";
+import { ItemBoard } from "../components/ItemBoard";
+import { LiveBadge } from "../components/LiveBadge";
 import { ApiError } from "../errors";
 import { formatEventDate } from "../format";
 import { dropToken, loadGuestName, loadTokens, saveGuestName, saveToken } from "../storage";
@@ -125,7 +129,9 @@ export function GuestPage() {
         <p className="meta">
           <span>{formatEventDate(event.date)}</span>
           <span>Hosted by {event.hostName}</span>
+          <LiveBadge />
         </p>
+        <CalendarButton event={event} guestName={name} />
       </header>
       <form
         className="panel name-panel"
@@ -150,11 +156,14 @@ export function GuestPage() {
       </form>
       {error ? <ErrorBanner message={error} floating /> : null}
       {event.items.length > 0 ? <CoverageSummary items={event.items} /> : null}
+      <GuestStrip items={event.items} />
       {event.items.length === 0 ? (
         <p className="empty">The host has not added anything yet. Check back in a bit.</p>
       ) : (
-        <ItemSections
+        <ItemBoard
           items={event.items}
+          keepId={Object.keys(notes)[0]}
+          onFilter={() => setNotes({})}
           renderAction={(item) => (
             <ClaimActions
               item={item}
