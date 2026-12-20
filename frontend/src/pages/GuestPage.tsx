@@ -1,8 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { errorMessage, getApi } from "../api";
-import { CoverageSummary, ErrorBanner, ItemSections, Shell } from "../components";
+import { CoverageSummary, ErrorBanner, Shell } from "../components";
 import { Button } from "../components/Button";
+import { CalendarButton } from "../components/CalendarButton";
+import { GuestStrip } from "../components/GuestStrip";
+import { ItemBoard } from "../components/ItemBoard";
+import { LiveBadge } from "../components/LiveBadge";
 import { ApiError } from "../errors";
 import { formatEventDate } from "../format";
 import { dropToken, loadGuestName, loadTokens, saveGuestName, saveToken } from "../storage";
@@ -22,6 +26,8 @@ export function GuestPage() {
   const [error, setError] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, Note>>({});
   const [pendingIds, setPendingIds] = useState<Record<string, number>>({});
+  // Items with a request under way. A second tap can land before the button turns off.
+  const busyIds = useRef(new Set<string>());
 
   useEffect(() => {
     setNotes({});
@@ -49,6 +55,8 @@ export function GuestPage() {
       setError("Enter your name first.");
       return;
     }
+    if (busyIds.current.has(item.id)) return;
+    busyIds.current.add(item.id);
     markPending(item.id, 1);
     setError(null);
     showNote(item.id);
@@ -73,12 +81,14 @@ export function GuestPage() {
       if (saved) setError("Your claim was saved, but the list could not refresh.");
     } finally {
       markPending(item.id, -1);
+      busyIds.current.delete(item.id);
     }
   }
 
   async function onRelease(item: Item, claimId: string) {
     const releaseToken = tokens[claimId];
-    if (!releaseToken) return;
+    if (!releaseToken || busyIds.current.has(item.id)) return;
+    busyIds.current.add(item.id);
     markPending(item.id, 1);
     setError(null);
     showNote(item.id);
@@ -93,14 +103,14 @@ export function GuestPage() {
     } catch (err) {
       setError(errorMessage(err));
     }
-    if (saved) {
-      try {
-        await reload();
-      } catch {
-        setError("Your claim was released, but the list could not refresh.");
-      }
+    try {
+      if (saved) await reload();
+    } catch {
+      setError("Your claim was released, but the list could not refresh.");
+    } finally {
+      markPending(item.id, -1);
+      busyIds.current.delete(item.id);
     }
-    markPending(item.id, -1);
   }
 
   if (loadError) {
@@ -125,7 +135,9 @@ export function GuestPage() {
         <p className="meta">
           <span>{formatEventDate(event.date)}</span>
           <span>Hosted by {event.hostName}</span>
+          <LiveBadge />
         </p>
+        <CalendarButton event={event} guestName={name} />
       </header>
       <form
         className="panel name-panel"
@@ -150,11 +162,14 @@ export function GuestPage() {
       </form>
       {error ? <ErrorBanner message={error} floating /> : null}
       {event.items.length > 0 ? <CoverageSummary items={event.items} /> : null}
+      <GuestStrip items={event.items} />
       {event.items.length === 0 ? (
         <p className="empty">The host has not added anything yet. Check back in a bit.</p>
       ) : (
-        <ItemSections
+        <ItemBoard
           items={event.items}
+          keepId={Object.keys(notes)[0]}
+          onFilter={() => setNotes({})}
           renderAction={(item) => (
             <ClaimActions
               item={item}

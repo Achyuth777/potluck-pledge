@@ -3,7 +3,7 @@ import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import { apiModeLabel } from "./api";
 import { goToCreateForm } from "./createForm";
-import { categoryLabel } from "./format";
+import { coverage } from "./guests";
 import { press, spring } from "./springs";
 import type { Item } from "./types";
 
@@ -21,8 +21,7 @@ export function ErrorBanner({ message, floating = false }: { message: string; fl
 }
 
 export function CoverageSummary({ items }: { items: Item[] }) {
-  const spots = items.reduce((sum, item) => sum + item.quantity, 0);
-  const covered = items.reduce((sum, item) => sum + Math.min(item.claimedCount, item.quantity), 0);
+  const { spots, covered } = coverage(items);
   const width = spots === 0 ? 0 : Math.min(100, Math.round((covered / spots) * 100));
   const label = `${covered} of ${spots} spots covered`;
   return (
@@ -45,7 +44,7 @@ export function CoverageSummary({ items }: { items: Item[] }) {
 }
 
 /** The filled part slides in from the left, so its rounded end keeps its shape. */
-function Fill({ percent }: { percent: number }) {
+export function Fill({ percent }: { percent: number }) {
   return <motion.span initial={{ x: "-100%" }} animate={{ x: `${percent - 100}%` }} transition={spring} />;
 }
 
@@ -79,91 +78,6 @@ export function Shell({ children, homeFooter }: { children: ReactNode; homeFoote
       <main id="content">{children}</main>
       {home ? homeFooter : <footer className="foot">{apiModeLabel()}</footer>}
     </div>
-  );
-}
-
-export function ItemSections({
-  items,
-  renderAction,
-}: {
-  items: Item[];
-  renderAction: (item: Item) => ReactNode;
-}) {
-  const open = items.filter((item) => item.claimedCount < item.quantity);
-  const full = items.filter((item) => item.claimedCount >= item.quantity);
-  return (
-    <div className="sections">
-      <section className="section" aria-labelledby="needed-heading">
-        <h2 id="needed-heading">
-          Still needed <span className="count-pill">{open.length}</span>
-        </h2>
-        {open.length === 0 ? (
-          <p className="empty">Everything on the list is covered.</p>
-        ) : (
-          <div className="cards">
-            {open.map((item) => (
-              <ItemCard key={item.id} item={item}>
-                {renderAction(item)}
-              </ItemCard>
-            ))}
-          </div>
-        )}
-      </section>
-      <section className="section" aria-labelledby="covered-heading">
-        <h2 id="covered-heading">
-          Covered <span className="count-pill">{full.length}</span>
-        </h2>
-        {full.length === 0 ? (
-          <p className="empty">Nothing is fully covered yet.</p>
-        ) : (
-          <div className="cards">
-            {full.map((item) => (
-              <ItemCard key={item.id} item={item}>
-                {renderAction(item)}
-              </ItemCard>
-            ))}
-          </div>
-        )}
-      </section>
-    </div>
-  );
-}
-
-export function ItemCard({ item, children }: { item: Item; children?: ReactNode }) {
-  const full = item.claimedCount >= item.quantity;
-  const width = item.quantity === 0 ? 0 : Math.min(100, Math.round((item.claimedCount / item.quantity) * 100));
-  const left = item.quantity - item.claimedCount;
-  return (
-    <motion.article
-      className={full ? "card full" : "card open"}
-      initial={{ opacity: 0, y: 18, scale: 0.97 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={spring}
-    >
-      <div className="card-head">
-        <h3>{item.name}</h3>
-        <span className="tag">{categoryLabel(item.category)}</span>
-      </div>
-      <p className="count">
-        {item.claimedCount} of {item.quantity} claimed
-        <span className={full ? "badge full" : "badge"}>
-          {full ? "Full" : left === 1 ? "1 spot left" : `${left} spots left`}
-        </span>
-      </p>
-      <div className="bar" aria-hidden="true">
-        <Fill percent={width} />
-      </div>
-      {item.claims.length > 0 ? (
-        <ul className="names">
-          {item.claims.map((claim) => (
-            <li key={claim.id}>{claim.guestName}</li>
-          ))}
-        </ul>
-      ) : (
-        <p className="nobody">Nobody yet</p>
-      )}
-      {children}
-    </motion.article>
   );
 }
 

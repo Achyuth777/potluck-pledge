@@ -74,7 +74,7 @@ export function FeatureBento() {
           </div>
         </motion.article>
         <motion.article className="tile photo-tile" variants={rise} {...hover}>
-          <img src="/dishes/pizza.webp" alt="" width={512} height={512} decoding="async" />
+          <img loading="lazy" decoding="async" src="/dishes/pizza.webp" alt="" width={512} height={512} />
           <h3>Ready in 30 seconds.</h3>
         </motion.article>
       </motion.div>

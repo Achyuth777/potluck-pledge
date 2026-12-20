@@ -1,10 +1,18 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { motion } from "motion/react";
 import { Link, useParams } from "react-router-dom";
 import { errorMessage, getApi } from "../api";
-import { CoverageSummary, ErrorBanner, ItemSections, Shell } from "../components";
+import { CoverageSummary, ErrorBanner, Shell } from "../components";
 import { Button } from "../components/Button";
+import { CalendarButton } from "../components/CalendarButton";
+import { GuestStrip } from "../components/GuestStrip";
+import { ItemBoard } from "../components/ItemBoard";
+import { LiveBadge } from "../components/LiveBadge";
+import { QrDialog } from "../components/QrDialog";
+import { QuickFill, type FillProgress } from "../components/QuickFill";
 import { formatEventDate } from "../format";
+import { groupStatus } from "../guests";
+import type { Template } from "../menu";
 import type { Category, Item } from "../types";
 import { useLiveEvent } from "../useLiveEvent";
 import { press } from "../springs";
@@ -24,10 +32,55 @@ export function HostPage() {
   const [quantity, setQuantity] = useState(1);
   const [category, setCategory] = useState<Category>("dish");
   const [pending, setPending] = useState(false);
+  const addBusy = useRef(false);
   const [copied, setCopied] = useState("");
+  const [copyFailed, setCopyFailed] = useState(false);
+  const [filling, setFilling] = useState<FillProgress | null>(null);
+  const fillBusy = useRef(false);
+  const [fillNote, setFillNote] = useState("");
+  const [showQr, setShowQr] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(""), 2500);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
+  function showItem(item: Item) {
+    patchEvent((current) =>
+      current.items.some((existing) => existing.id === item.id)
+        ? current
+        : { ...current, items: [...current.items, item] },
+    );
+  }
+
+  // One request at a time, so the items keep the menu's order.
+  async function onQuickFill({ name, items }: Template) {
+    // A second tap can land before the buttons turn off, and would add everything twice.
+    if (fillBusy.current) return;
+    fillBusy.current = true;
+    setFormError(null);
+    setFillNote("");
+    let done = 0;
+    setFilling({ name, done, total: items.length });
+    try {
+      for (const input of items) {
+        showItem(await getApi().addItem(eventId, adminToken, input));
+        done += 1;
+        setFilling({ name, done, total: items.length });
+      }
+      setFillNote(`Added the ${name} menu: ${done} items.`);
+    } catch (err) {
+      setFormError(`Added ${done} of ${items.length} items, then stopped. ${errorMessage(err)}`);
+    }
+    setFilling(null);
+    fillBusy.current = false;
+  }
 
   async function onAdd(formEvent: FormEvent) {
     formEvent.preventDefault();
+    if (addBusy.current) return;
+    addBusy.current = true;
     setPending(true);
     setFormError(null);
     let saved = false;
@@ -36,22 +89,18 @@ export function HostPage() {
       setItemName("");
       setQuantity(1);
       saved = true;
-      patchEvent((current) =>
-        current.items.some((existing) => existing.id === item.id)
-          ? current
-          : { ...current, items: [...current.items, item] },
-      );
+      showItem(item);
     } catch (err) {
       setFormError(errorMessage(err));
     }
-    if (saved) {
-      try {
-        await reload();
-      } catch {
-        setFormError("The item was added, but the list could not refresh.");
-      }
+    try {
+      if (saved) await reload();
+    } catch {
+      setFormError("The item was added, but the list could not refresh.");
+    } finally {
+      setPending(false);
+      addBusy.current = false;
     }
-    setPending(false);
   }
 
   async function onRemove(item: Item) {
@@ -81,8 +130,10 @@ export function HostPage() {
     try {
       await navigator.clipboard.writeText(value);
       setCopied(which);
+      setCopyFailed(false);
     } catch {
       setCopied("");
+      setCopyFailed(true);
     }
   }
 
@@ -131,12 +182,21 @@ export function HostPage() {
           <span>Host board</span>
           <span>{formatEventDate(event.date)}</span>
           <span>Hosted by {event.hostName}</span>
+          <LiveBadge />
         </p>
+        <CalendarButton event={event} />
       </header>
       {event.isHost === false ? (
         <ErrorBanner message="This host link is not valid. You can read the list, but you cannot change it." />
       ) : null}
       <CoverageSummary items={event.items} />
+      {canEdit && (event.items.length === 0 || filling) ? (
+        <QuickFill progress={filling} onPick={(template) => void onQuickFill(template)} />
+      ) : null}
+      <p className="fill-note" role="status">
+        {fillNote}
+      </p>
+      <GuestStrip items={event.items} />
       <div className="host-tools">
         {canEdit ? (
           <form className="panel" onSubmit={onAdd}>
@@ -193,6 +253,16 @@ export function HostPage() {
             <Button type="button" className="secondary" onClick={() => copy(guestUrl, "guest")}>
               {copied === "guest" ? "Copied" : "Copy guest link"}
             </Button>
+            <Button
+              type="button"
+              className="secondary"
+              onClick={() => copy(groupStatus(event, guestUrl), "status")}
+            >
+              {copied === "status" ? "Copied" : "Copy group status"}
+            </Button>
+            <Button type="button" className="secondary" aria-haspopup="dialog" onClick={() => setShowQr(true)}>
+              QR code
+            </Button>
             {canNativeShare ? (
               <Button type="button" className="secondary" onClick={() => void onNativeShare()}>
                 Share
@@ -202,6 +272,7 @@ export function HostPage() {
               Open guest page
             </Link>
           </div>
+          {copyFailed ? <ErrorBanner message="This browser blocked copying. Use Share on WhatsApp instead." /> : null}
           <div className="host-link">
             <label>
               Host link
@@ -218,7 +289,7 @@ export function HostPage() {
       {event.items.length === 0 ? (
         <p className="empty">Nothing on the list yet. Add the first thing you need, then invite your guests.</p>
       ) : (
-        <ItemSections
+        <ItemBoard
           items={event.items}
           renderAction={(item) =>
             canEdit ? (
@@ -229,6 +300,7 @@ export function HostPage() {
           }
         />
       )}
+      {showQr ? <QrDialog eventName={event.name} url={guestUrl} onClose={() => setShowQr(false)} /> : null}
     </Shell>
   );
 }
