@@ -84,7 +84,7 @@ export function OrbitHero({ children }: { children: ReactNode }) {
                 className="orbit-card"
                 style={{ "--index": index } as CSSProperties}
               >
-                <DishTile dish={dish.art} className="orbit-face">
+                <DishTile dish={dish.art} className="orbit-face" eager>
                   <span className="dish-caption">
                     {dish.name}
                     <span className="orbit-status">{dish.status}</span>

@@ -174,7 +174,15 @@ describe("share tools", () => {
     const dialog = screen.getByRole("dialog", { name: "Scan to join" });
     expect(within(dialog).getByText(window.location.origin + guestPath)).toBeInTheDocument();
     expect(within(dialog).getByTitle("QR code for Lohri")).toBeInTheDocument();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    const close = within(dialog).getByRole("button", { name: "Close" });
+    for (const shift of [false, true]) {
+      document.body.focus();
+      await userEvent.tab({ shift });
+      expect(close).toHaveFocus();
+      await userEvent.tab({ shift });
+      expect(close).toHaveFocus();
+    }
+    await userEvent.click(close);
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 });
