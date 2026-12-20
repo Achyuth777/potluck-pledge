@@ -45,6 +45,7 @@ describe("potluck pledge", () => {
     await user.type(screen.getByLabelText("Your name"), "Priya");
     await user.click(screen.getByRole("button", { name: "I'll bring this" }));
     expect(await screen.findByText("Priya")).toBeInTheDocument();
+    expect(screen.getByText("It’s yours. The host can see it now.")).toBeInTheDocument();
 
     const name = screen.getByLabelText("Your name");
     await user.clear(name);
@@ -53,6 +54,7 @@ describe("potluck pledge", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("This item is already fully claimed.");
+    expect(screen.getByText("This one is full. Pick something still needed.")).toBeInTheDocument();
     expect(screen.queryByText("Rahul")).not.toBeInTheDocument();
 
     await router.navigate(hostPath);

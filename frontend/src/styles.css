@@ -945,3 +945,43 @@ button:disabled { opacity: 0.65; cursor: wait; }
   }
   .marquee-track span:last-child { display: none; }
 }
+
+.event-head { margin: 8px 0 4px; }
+
+.event-head .meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.host-tools {
+  display: grid;
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.host-link {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.card-note {
+  flex-basis: 100%;
+  margin: 0;
+  font-weight: 700;
+}
+
+.card-note.good { color: var(--leaf); }
+.card-note.full { color: var(--danger); }
+
+.banner.floating {
+  position: sticky;
+  top: 84px;
+  z-index: 6;
+}
+
+a.button-link.whatsapp {
+  background: #15803d;
+  color: white;
+}

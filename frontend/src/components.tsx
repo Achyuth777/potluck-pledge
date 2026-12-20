@@ -1,16 +1,19 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import { apiModeLabel } from "./api";
 import { categoryLabel } from "./format";
+import { spring } from "./springs";
 import type { Item } from "./types";
 
-export function ErrorBanner({ message }: { message: string }) {
+/** With `floating`, the banner stays in view and the page does not jump to it. */
+export function ErrorBanner({ message, floating = false }: { message: string; floating?: boolean }) {
   const ref = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
-    ref.current?.focus();
-  }, [message]);
+    ref.current?.focus({ preventScroll: floating });
+  }, [message, floating]);
   return (
-    <p ref={ref} className="banner" role="alert" tabIndex={-1}>
+    <p ref={ref} className={floating ? "banner floating" : "banner"} role="alert" tabIndex={-1}>
       {message}
     </p>
   );
@@ -34,10 +37,15 @@ export function CoverageSummary({ items }: { items: Item[] }) {
         aria-valuenow={covered}
         aria-label={label}
       >
-        <span style={{ width: `${width}%` }} />
+        <Fill percent={width} />
       </div>
     </section>
   );
+}
+
+/** The filled part slides in from the left, so its rounded end keeps its shape. */
+function Fill({ percent }: { percent: number }) {
+  return <motion.span initial={{ x: "-100%" }} animate={{ x: `${percent - 100}%` }} transition={spring} />;
 }
 
 export function focusCreateField() {
@@ -133,18 +141,26 @@ export function ItemSections({
 export function ItemCard({ item, children }: { item: Item; children?: ReactNode }) {
   const full = item.claimedCount >= item.quantity;
   const width = item.quantity === 0 ? 0 : Math.min(100, Math.round((item.claimedCount / item.quantity) * 100));
+  const left = item.quantity - item.claimedCount;
   return (
-    <article className={full ? "card full" : "card open"}>
+    <motion.article
+      className={full ? "card full" : "card open"}
+      initial={{ opacity: 0, y: 18, scale: 0.97 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={spring}
+    >
       <div className="card-head">
         <h3>{item.name}</h3>
         <span className="tag">{categoryLabel(item.category)}</span>
       </div>
       <p className="count">
         {item.claimedCount} of {item.quantity} claimed
-        {full ? <span className="badge">Full</span> : null}
+        <span className={full ? "badge full" : "badge"}>
+          {full ? "Full" : left === 1 ? "1 spot left" : `${left} spots left`}
+        </span>
       </p>
       <div className="bar" aria-hidden="true">
-        <span style={{ width: `${width}%` }} />
+        <Fill percent={width} />
       </div>
       {item.claims.length > 0 ? (
         <ul className="names">
@@ -156,7 +172,7 @@ export function ItemCard({ item, children }: { item: Item; children?: ReactNode 
         <p className="nobody">Nobody yet</p>
       )}
       {children}
-    </article>
+    </motion.article>
   );
 }
 
