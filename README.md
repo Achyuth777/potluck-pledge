@@ -7,7 +7,7 @@ It is for hosts of Christmas, New Year, Lohri, Pongal, office parties, and socie
 Built by a beginner team for WeMakeDevs Winter Hacks (AWS). One feature, done properly: a claim can never be taken twice.
 
 - **Live app:** https://potluck-pledge.amplify.app
-- **Demo video (under 3 minutes):** _YouTube link goes here (task D5)._
+- **Demo video (under 3 minutes):** [Watch on YouTube](https://www.youtube.com/watch?v=sSMInjHrQSk)
 - **Writeup:** [docs/WRITEUP.md](docs/WRITEUP.md)
 
 Login and reminder emails are not built. They are listed under Stretch below.

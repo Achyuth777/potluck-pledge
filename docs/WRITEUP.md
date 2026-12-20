@@ -3,9 +3,9 @@
 > One link. No doubles. A shared potluck list where every item can only be claimed as many times as it's needed, enforced by DynamoDB, not by hope.
 
 - **Live app:** https://potluck-pledge.amplify.app
-- **Demo video (≤ 3 min):** TODO(YouTube link)
+- **Demo video (≤ 3 min):** [Watch on YouTube](https://www.youtube.com/watch?v=sSMInjHrQSk)
 - **Repo:** https://github.com/Achyuth777/potluck-pledge
-- **Team:** Achyuth (Achyuth777) — backend, frontend, infra, and writeup
+- **Team:** AWS-CULT: Achyuth PV (`Achyuth777`), Franklin Babu, Abhilash Reddy, and Vaishnav Verma
 
 ## The problem
 
