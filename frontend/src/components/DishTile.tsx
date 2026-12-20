@@ -4,12 +4,21 @@ export type DishName =
   | "biryani"
   | "brownies"
   | "cake"
+  | "chai"
+  | "chips"
+  | "coffee"
+  | "drinks"
   | "gulab-jamun"
+  | "idli"
   | "momos"
+  | "noodles"
+  | "paneer"
   | "pasta"
   | "pizza"
+  | "plates"
   | "salad"
-  | "samosas";
+  | "samosas"
+  | "speaker";
 
 /** A glossy photo tile. Decoration only: the dish is always named in text as well. */
 export function DishTile({ dish, className = "", eager = false, children }: {

@@ -32,16 +32,35 @@ describe("item kinds and photos", () => {
     ["Veg Biryani", "Mains", "biryani"],
     ["momo", "Snacks", "momos"],
     ["Coffee cake", "Desserts", "cake"],
-    ["Cake plates", "Supplies", undefined],
-    ["Plates for the cake", "Supplies", undefined],
+    ["Cake plates", "Supplies", "plates"],
+    ["Plates for the cake", "Supplies", "plates"],
     ["Samosa chutney", "Mains", undefined],
     ["Pancakes", "Mains", undefined],
     ["Pani puri", "Snacks", undefined],
-    ["Masala chai", "Drinks", undefined],
+    ["Masala chai", "Drinks", "chai"],
+    ["Masala noodles", "Mains", "noodles"],
+    ["Chicken biryani", "Mains", "biryani"],
+    ["Butter chicken", "Mains", undefined],
+    ["Cake stand", "Supplies", undefined],
+    ["Chairs", "Supplies", undefined],
     ["Gulab-Jamun (50 pcs)", "Desserts", "gulab-jamun"],
   ])("reads %s as %s", (name, kind, photo) => {
     expect(itemKind(named(name))).toBe(kind);
     expect(itemPhoto(named(name))).toBe(photo);
+  });
+
+  it("has the right photo for every starter menu item", () => {
+    const photos = Object.fromEntries(templates.map(({ name, items }) => [name, items.map(itemPhoto)]));
+    expect(photos).toEqual({
+      "Diwali Dinner": ["biryani", "paneer", "samosas", "gulab-jamun", "salad", "chai", "plates"],
+      "Office Farewell": ["pizza", "pasta", "samosas", "cake", "drinks", "plates", "speaker"],
+      "Hostel Night": ["momos", "pizza", "noodles", "chips", "brownies", "drinks", "plates"],
+      "Sunday Brunch": ["idli", "pasta", "salad", "brownies", "coffee", "drinks", "plates"],
+    });
+    const files = new Set(Object.keys(import.meta.glob("../public/dishes/*.webp")));
+    for (const photo of new Set(Object.values(photos).flat())) {
+      expect(files.has(`../public/dishes/${photo}.webp`), photo).toBe(true);
+    }
   });
 
   it("falls back to the kind the host picked", () => {
