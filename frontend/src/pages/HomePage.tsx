@@ -2,6 +2,15 @@ import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { errorMessage, getApi } from "../api";
 import { ErrorBanner, Shell } from "../components";
+import { Button } from "../components/Button";
+import { FeatureBento } from "../components/FeatureBento";
+import { Finale } from "../components/Finale";
+import { Faq, OccasionMarquee } from "../components/HomeSections";
+import { OrbitHero } from "../components/OrbitHero";
+import { PhoneShowcase } from "../components/PhoneShowcase";
+import { OccasionDeck } from "../components/OccasionDeck";
+import { PhoneTriptych } from "../components/PhoneTriptych";
+import { StatBar } from "../components/StatBar";
 
 export function HomePage() {
   const navigate = useNavigate();
@@ -17,6 +26,8 @@ export function HomePage() {
     setError(null);
     try {
       const created = await getApi().createEvent({ name, date, hostName });
+      // This page is long now. Open the board at its top, not where this page was.
+      document.documentElement.scrollTop = 0;
       navigate(`/host/${created.event.id}/${created.adminToken}`);
     } catch (err) {
       setError(errorMessage(err));
@@ -25,35 +36,21 @@ export function HomePage() {
   }
 
   return (
-    <Shell>
-      <section className="hero">
-        <p className="eyebrow">Winter get-togethers</p>
-        <h1>One list. No doubles.</h1>
-        <p className="lede">
-          Five people bring cake. Nobody brings plates. Potluck Pledge gives the host one link.
-          Guests type their name and claim a dish, a snack, chairs, or a speaker. When an item
-          is full, the next claim is refused.
-        </p>
-      </section>
-      <ol className="steps">
-        <li>Host creates the event and lists what is needed, with a quantity.</li>
-        <li>Guests open the shared link and claim a spot.</li>
-        <li>The host sees what is covered and what is still missing.</li>
-      </ol>
-      <form className="panel" onSubmit={onSubmit}>
-        <h2>Create a potluck</h2>
-        {error ? <ErrorBanner message={error} /> : null}
-        <label>
-          Event name
-          <input
-            value={name}
-            onChange={(input) => setName(input.target.value)}
-            maxLength={80}
-            required
-            placeholder="Lohri on the terrace"
-          />
-        </label>
-        <div className="split">
+    <Shell homeFooter={<Finale />}>
+      <OrbitHero>
+        <form id="create" className="panel create" onSubmit={onSubmit}>
+          <h2>Create a potluck</h2>
+          {error ? <ErrorBanner message={error} /> : null}
+          <label>
+            Event name
+            <input
+              value={name}
+              onChange={(input) => setName(input.target.value)}
+              maxLength={80}
+              required
+              placeholder="Lohri on the terrace"
+            />
+          </label>
           <label>
             Date
             <input type="date" value={date} onChange={(input) => setDate(input.target.value)} required />
@@ -68,11 +65,20 @@ export function HomePage() {
               placeholder="Achyuth"
             />
           </label>
-        </div>
-        <button className="primary" type="submit" disabled={pending}>
-          {pending ? "Creating…" : "Create event"}
-        </button>
-      </form>
+          <Button className="primary" type="submit" disabled={pending}>
+            {pending ? "Creating…" : "Create event"}
+          </Button>
+        </form>
+      </OrbitHero>
+      <StatBar />
+      <OccasionMarquee />
+      <div className="stage">
+        <PhoneTriptych />
+        <OccasionDeck />
+      </div>
+      <FeatureBento />
+      <PhoneShowcase />
+      <Faq />
     </Shell>
   );
 }

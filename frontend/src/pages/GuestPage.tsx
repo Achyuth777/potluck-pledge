@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { errorMessage, getApi } from "../api";
-import { ErrorBanner, ItemSections, Shell } from "../components";
+import { CoverageSummary, ErrorBanner, ItemSections, Shell } from "../components";
+import { Button } from "../components/Button";
+import { ApiError } from "../errors";
 import { formatEventDate } from "../format";
 import { dropToken, loadGuestName, loadTokens, saveGuestName, saveToken } from "../storage";
 import type { Item, PotluckEvent } from "../types";
@@ -10,15 +12,19 @@ import { useLiveEvent } from "../useLiveEvent";
 // TODO(stretch): a "Brought" tick on the day, dietary tags (veg, Jain, no nuts),
 // and a Hindi language toggle. Add them only after claim and release are solid.
 
+type Note = { kind: "good" | "full"; text: string };
+
 export function GuestPage() {
   const { eventId = "" } = useParams();
   const { event, loadError, reload, patchEvent } = useLiveEvent(eventId);
   const [name, setName] = useState(loadGuestName);
   const [tokens, setTokens] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
+  const [notes, setNotes] = useState<Record<string, Note>>({});
   const [pendingIds, setPendingIds] = useState<Record<string, number>>({});
 
   useEffect(() => {
+    setNotes({});
     setTokens(loadTokens(eventId));
   }, [eventId]);
 
@@ -32,6 +38,11 @@ export function GuestPage() {
     });
   }
 
+  // One message, on the card the guest just used.
+  function showNote(itemId: string, note?: Note) {
+    setNotes(note ? { [itemId]: note } : {});
+  }
+
   async function onClaim(item: Item) {
     const guestName = name.trim();
     if (!guestName) {
@@ -40,6 +51,7 @@ export function GuestPage() {
     }
     markPending(item.id, 1);
     setError(null);
+    showNote(item.id);
     let saved = false;
     try {
       const result = await getApi().claimItem(eventId, item.id, guestName);
@@ -48,8 +60,12 @@ export function GuestPage() {
       saveGuestName(guestName);
       saved = true;
       patchEvent((current) => addClaim(current, item.id, result.claim));
+      showNote(item.id, { kind: "good", text: "It’s yours. The host can see it now." });
     } catch (err) {
       setError(errorMessage(err));
+      if (err instanceof ApiError && err.code === "ITEM_FULL") {
+        showNote(item.id, { kind: "full", text: "This one is full. Pick something still needed." });
+      }
     }
     try {
       await reload();
@@ -65,6 +81,7 @@ export function GuestPage() {
     if (!releaseToken) return;
     markPending(item.id, 1);
     setError(null);
+    showNote(item.id);
     let saved = false;
     try {
       await getApi().releaseClaim(eventId, item.id, claimId, releaseToken);
@@ -72,6 +89,7 @@ export function GuestPage() {
       setTokens(loadTokens(eventId));
       saved = true;
       patchEvent((current) => removeClaim(current, item.id, claimId));
+      showNote(item.id, { kind: "good", text: "Released. The spot is open again." });
     } catch (err) {
       setError(errorMessage(err));
     }
@@ -102,11 +120,13 @@ export function GuestPage() {
 
   return (
     <Shell>
-      <p className="eyebrow">Guest link</p>
-      <h1>{event.name}</h1>
-      <p className="meta">
-        {formatEventDate(event.date)} · Hosted by {event.hostName}
-      </p>
+      <header className="event-head">
+        <h1>{event.name}</h1>
+        <p className="meta">
+          <span>{formatEventDate(event.date)}</span>
+          <span>Hosted by {event.hostName}</span>
+        </p>
+      </header>
       <form
         className="panel name-panel"
         onSubmit={(formEvent) => {
@@ -128,7 +148,8 @@ export function GuestPage() {
         </label>
         <p className="hint">Change the name if someone else is using this phone. Saved claims stay.</p>
       </form>
-      {error ? <ErrorBanner message={error} /> : null}
+      {error ? <ErrorBanner message={error} floating /> : null}
+      {event.items.length > 0 ? <CoverageSummary items={event.items} /> : null}
       {event.items.length === 0 ? (
         <p className="empty">The host has not added anything yet. Check back in a bit.</p>
       ) : (
@@ -140,6 +161,7 @@ export function GuestPage() {
               name={name}
               tokens={tokens}
               pending={Boolean(pendingIds[item.id])}
+              note={notes[item.id]}
               onClaim={() => onClaim(item)}
               onRelease={(claimId) => onRelease(item, claimId)}
             />
@@ -190,6 +212,7 @@ function ClaimActions({
   name,
   tokens,
   pending,
+  note,
   onClaim,
   onRelease,
 }: {
@@ -197,6 +220,7 @@ function ClaimActions({
   name: string;
   tokens: Record<string, string>;
   pending: boolean;
+  note?: Note;
   onClaim: () => void;
   onRelease: (claimId: string) => void;
 }) {
@@ -208,7 +232,7 @@ function ClaimActions({
   return (
     <div className="actions">
       {mine ? (
-        <button
+        <Button
           type="button"
           className="secondary"
           disabled={pending}
@@ -216,10 +240,10 @@ function ClaimActions({
           onClick={() => onRelease(mine.id)}
         >
           {pending ? "Saving…" : "Release my claim"}
-        </button>
+        </Button>
       ) : null}
       {!mine || !full ? (
-        <button
+        <Button
           type="button"
           className={full ? "secondary" : "primary"}
           disabled={pending}
@@ -227,9 +251,11 @@ function ClaimActions({
           onClick={onClaim}
         >
           {pending ? "Saving…" : full ? "Try to claim" : "I'll bring this"}
-        </button>
+        </Button>
       ) : null}
-      {full && !mine ? <p className="full-note">All {item.quantity} claimed. Another claim is refused.</p> : null}
+      <p className={note ? `card-note ${note.kind}` : "card-note"} role="status">
+        {note?.text}
+      </p>
     </div>
   );
 }

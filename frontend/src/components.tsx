@@ -1,16 +1,20 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import { apiModeLabel } from "./api";
+import { goToCreateForm } from "./createForm";
 import { categoryLabel } from "./format";
+import { press, spring } from "./springs";
 import type { Item } from "./types";
 
-export function ErrorBanner({ message }: { message: string }) {
+/** With `floating`, the banner stays in view and the page does not jump to it. */
+export function ErrorBanner({ message, floating = false }: { message: string; floating?: boolean }) {
   const ref = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
-    ref.current?.focus();
-  }, [message]);
+    ref.current?.focus({ preventScroll: floating });
+  }, [message, floating]);
   return (
-    <p ref={ref} className="banner" role="alert" tabIndex={-1}>
+    <p ref={ref} className={floating ? "banner floating" : "banner"} role="alert" tabIndex={-1}>
       {message}
     </p>
   );
@@ -34,15 +38,22 @@ export function CoverageSummary({ items }: { items: Item[] }) {
         aria-valuenow={covered}
         aria-label={label}
       >
-        <span style={{ width: `${width}%` }} />
+        <Fill percent={width} />
       </div>
     </section>
   );
 }
 
-export function Shell({ children }: { children: ReactNode }) {
+/** The filled part slides in from the left, so its rounded end keeps its shape. */
+function Fill({ percent }: { percent: number }) {
+  return <motion.span initial={{ x: "-100%" }} animate={{ x: `${percent - 100}%` }} transition={spring} />;
+}
+
+/** The home page passes its own footer, which also switches on the home page layout. */
+export function Shell({ children, homeFooter }: { children: ReactNode; homeFooter?: ReactNode }) {
+  const home = homeFooter !== undefined;
   return (
-    <div className="page">
+    <div className={home ? "page home" : "page"}>
       <a className="skip" href="#content">
         Skip to content
       </a>
@@ -51,9 +62,22 @@ export function Shell({ children }: { children: ReactNode }) {
           <PotIcon />
           <span>Potluck Pledge</span>
         </Link>
+        {home ? (
+          <motion.a
+            {...press}
+            className="nav-cta"
+            href="#create"
+            onClick={(click) => {
+              click.preventDefault();
+              goToCreateForm();
+            }}
+          >
+            Create a potluck
+          </motion.a>
+        ) : null}
       </header>
       <main id="content">{children}</main>
-      <footer className="foot">{apiModeLabel()}</footer>
+      {home ? homeFooter : <footer className="foot">{apiModeLabel()}</footer>}
     </div>
   );
 }
@@ -108,18 +132,26 @@ export function ItemSections({
 export function ItemCard({ item, children }: { item: Item; children?: ReactNode }) {
   const full = item.claimedCount >= item.quantity;
   const width = item.quantity === 0 ? 0 : Math.min(100, Math.round((item.claimedCount / item.quantity) * 100));
+  const left = item.quantity - item.claimedCount;
   return (
-    <article className={full ? "card full" : "card open"}>
+    <motion.article
+      className={full ? "card full" : "card open"}
+      initial={{ opacity: 0, y: 18, scale: 0.97 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={spring}
+    >
       <div className="card-head">
         <h3>{item.name}</h3>
         <span className="tag">{categoryLabel(item.category)}</span>
       </div>
       <p className="count">
         {item.claimedCount} of {item.quantity} claimed
-        {full ? <span className="badge">Full</span> : null}
+        <span className={full ? "badge full" : "badge"}>
+          {full ? "Full" : left === 1 ? "1 spot left" : `${left} spots left`}
+        </span>
       </p>
       <div className="bar" aria-hidden="true">
-        <span style={{ width: `${width}%` }} />
+        <Fill percent={width} />
       </div>
       {item.claims.length > 0 ? (
         <ul className="names">
@@ -131,7 +163,7 @@ export function ItemCard({ item, children }: { item: Item; children?: ReactNode 
         <p className="nobody">Nobody yet</p>
       )}
       {children}
-    </article>
+    </motion.article>
   );
 }
 
@@ -139,7 +171,7 @@ function PotIcon() {
   return (
     <svg className="pot" viewBox="0 0 32 32" aria-hidden="true">
       <path d="M8 14h16c0 6.2-3.4 10-8 10s-8-3.8-8-10z" fill="currentColor" />
-      <path d="M6.5 13h19v2.2h-19z" fill="#e6b15a" />
+      <path d="M6.5 13h19v2.2h-19z" fill="#fff07a" />
       <path
         d="M12 13c.4-3 2-5 4-5s3.6 2 4 5"
         fill="none"
